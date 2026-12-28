@@ -285,19 +285,29 @@
   color: #61617c;
   letter-spacing: -0.015em;
 }
-.steps li::before {
+/* Half-connectors meet at the edge of each cell, even with uneven columns. */
+.steps li:not(:first-child)::before,
+.steps li:not(:last-child)::after {
   content: '';
   position: absolute;
   top: 11px;
-  right: calc(50% + 12px);
+  width: 50%;
   height: 2px;
-  background: #d3ceee;
-  width: calc(100% - 24px);
+  background: var(--rail, #d3ceee);
   z-index: -1;
 }
-.steps li:first-child::before {
-  display: none;
+.steps li::before {
+  left: 0;
 }
+.steps li::after {
+  right: 0;
+}
+.steps .done::before,
+.steps .done:not([aria-current])::after,
+.steps .current::before {
+  --rail: var(--purple);
+}
+
 .node {
   width: 24px;
   height: 24px;
@@ -314,9 +324,7 @@
   font-weight: 630;
 }
 .done .node,
-.current .node,
-.steps .done::before,
-.steps .current::before {
+.current .node {
   border-color: var(--purple);
   background: var(--purple);
   color: white;
@@ -758,10 +766,9 @@
     height: 20px;
     margin-bottom: 8px;
   }
-  .steps li::before {
+  .steps li:not(:first-child)::before,
+  .steps li:not(:last-child)::after {
     top: 9px;
-    right: calc(50% + 10px);
-    width: calc(100% - 20px);
   }
   .art {
     right: 1%;
@@ -823,12 +830,6 @@
   .steps {
     margin: 23px -5% 0;
     grid-template-columns: 1fr 1fr 1.55fr 1fr 1fr;
-  }
-  .steps li:nth-child(3)::before {
-    width: calc(82.26% - 20px);
-  }
-  .steps li:nth-child(4)::before {
-    width: calc(127.5% - 20px);
   }
   .dialogBody {
     padding: 18px;

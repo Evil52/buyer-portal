@@ -132,7 +132,10 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    box-shadow: 0 1px 0 #e7e8ee;
+    background: #f9f9fc;
+    box-shadow:
+      0 1px 0 #e7e8ee,
+      0 -1px 0 #e7e8ee;
   }
   .table tbody tr {
     scroll-margin-top: 52px;
