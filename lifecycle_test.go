@@ -22,7 +22,7 @@ func TestDrainingBeforeShutdown(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	server := &http.Server{Handler: app, ReadHeaderTimeout: time.Second}
-	defer server.Close()
+	defer func() { _ = server.Close() }()
 	go func() { done <- serve(ctx, server, listener, app, 750*time.Millisecond) }()
 	addr := listener.Addr().String()
 	if err := probe(addr); err != nil {

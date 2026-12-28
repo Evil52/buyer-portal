@@ -151,7 +151,7 @@ func probe(addr string) error {
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("readiness returned %s", res.Status)
 	}

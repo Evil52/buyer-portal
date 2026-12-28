@@ -13,33 +13,7 @@ import (
 func TestShippingBreakdown(t *testing.T) {
 	for _, id := range []string{"received", "matching", "review", "approved", "packing", "shipped"} {
 		t.Run(id, func(t *testing.T) {
-			w := request(t, "GET", path+"?scenario="+id)
-			var response struct {
-				Shipping []struct {
-					ETA   string `json:"shippingEta"`
-					IDs   []int  `json:"itemIds"`
-					Total int64  `json:"totalKopecks"`
-				} `json:"shippingGroups"`
-			}
-			if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
-				t.Fatal(err)
-			}
-			groups := response.Shipping
-			if id == "received" || id == "shipped" {
-				if len(groups) > 0 {
-					t.Errorf("unexpected forecast: %v", groups)
-				}
-				return
-			}
-			if len(groups) != 2 {
-				t.Fatalf("expected two quoted shipping windows, got %v", groups)
-			}
-			if groups[0].ETA != "2-3 рабочих дня после оплаты" || !slices.Equal(groups[0].IDs, []int{1, 2, 3, 4, 5, 6, 7}) || groups[0].Total != 6584400 {
-				t.Errorf("first window: %v", groups[0])
-			}
-			if groups[1].ETA != "5-7 рабочих дней после оплаты" || !slices.Equal(groups[1].IDs, []int{8, 9}) || groups[1].Total != 6594200 {
-				t.Errorf("second window: %v", groups[1])
-			}
+			checkShipping(t, id)
 		})
 	}
 }
@@ -71,5 +45,36 @@ func TestQuoteWithUnknownETA(t *testing.T) {
 	last := body.Groups[2]
 	if last.ETA != nil || !slices.Equal(last.IDs, []int{21, 4}) || last.Total != 2085400 {
 		t.Errorf("unknown ETA group: %+v", last)
+	}
+}
+
+func checkShipping(t *testing.T, id string) {
+	t.Helper()
+	w := request(t, "GET", path+"?scenario="+id)
+	var response struct {
+		Shipping []struct {
+			ETA   string `json:"shippingEta"`
+			IDs   []int  `json:"itemIds"`
+			Total int64  `json:"totalKopecks"`
+		} `json:"shippingGroups"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	groups := response.Shipping
+	if id == "received" || id == "shipped" {
+		if len(groups) > 0 {
+			t.Errorf("unexpected forecast: %v", groups)
+		}
+		return
+	}
+	if len(groups) != 2 {
+		t.Fatalf("expected two quoted shipping windows, got %v", groups)
+	}
+	if groups[0].ETA != "2-3 рабочих дня после оплаты" || !slices.Equal(groups[0].IDs, []int{1, 2, 3, 4, 5, 6, 7}) || groups[0].Total != 6584400 {
+		t.Errorf("first window: %v", groups[0])
+	}
+	if groups[1].ETA != "5-7 рабочих дней после оплаты" || !slices.Equal(groups[1].IDs, []int{8, 9}) || groups[1].Total != 6594200 {
+		t.Errorf("second window: %v", groups[1])
 	}
 }

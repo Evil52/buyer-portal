@@ -1,6 +1,6 @@
 .PHONY: backend
 backend:
-	@test -z "$$(gofmt -l internal materials main.go main_test.go)" || { gofmt -l internal materials main.go main_test.go; exit 1; }
+	@test -z "$$(gofmt -l internal materials *.go)" || { gofmt -l internal materials *.go; exit 1; }
 	go vet ./internal/... ./materials
 	go test -race -coverprofile=coverage.out ./internal/...
 	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
@@ -20,14 +20,13 @@ build:
 run: build
 	./bin/buyer-portal
 
-test: backend frontend build coverage
+test: backend frontend coverage
 
 .PHONY: coverage sonar semgrep
 coverage: build
 	go vet .
 	go test -race -coverprofile=coverage.out ./...
 	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
-
 	@mkdir -p reports
 	go tool cover -html=coverage.out -o reports/go.html
 

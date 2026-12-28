@@ -28,7 +28,20 @@ func withLogging(next http.Handler) http.Handler {
 		out := &accessWriter{ResponseWriter: w, code: 200}
 		next.ServeHTTP(out, r)
 		if out.code >= 400 || (r.URL.Path != "/readyz" && r.URL.Path != "/healthz") {
-			slog.Info("request", "method", r.Method, "path", r.URL.Path, "status", out.code, "duration_ms", time.Since(started).Milliseconds())
+			slog.Info("request", "method", requestMethod(r.Method), "route", r.Pattern, "status", out.code, "duration_ms", time.Since(started).Milliseconds())
 		}
 	})
+}
+
+func requestMethod(method string) string {
+	switch method {
+	case http.MethodGet:
+		return http.MethodGet
+	case http.MethodPost:
+		return http.MethodPost
+	case http.MethodHead:
+		return http.MethodHead
+	default:
+		return "other"
+	}
 }

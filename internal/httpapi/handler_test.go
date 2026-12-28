@@ -48,16 +48,7 @@ func TestOrderEndpoint(t *testing.T) {
 			if test.code != http.StatusOK {
 				return
 			}
-			var view order.View
-			if err := json.Unmarshal(w.Body.Bytes(), &view); err != nil || view.Number != "853933" || view.Scenario != test.scenario || len(view.Items) != 10 {
-				t.Fatalf("invalid response %v %v", view, err)
-			}
-			if view.Invoice != nil && view.Invoice.URL != path+"/invoice" {
-				t.Errorf("unusable invoice link %q", view.Invoice.URL)
-			}
-			if !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
-				t.Error("not JSON")
-			}
+			assertOrder(t, w, test.scenario)
 		})
 	}
 }
@@ -70,5 +61,19 @@ func TestInvoice(t *testing.T) {
 		if !bytes.HasPrefix(w.Body.Bytes(), []byte("%PDF-")) || !bytes.Equal(w.Body.Bytes(), materials.Invoice) {
 			t.Error("invoice changed")
 		}
+	}
+}
+
+func assertOrder(t *testing.T, w *httptest.ResponseRecorder, scenario string) {
+	t.Helper()
+	var view order.View
+	if err := json.Unmarshal(w.Body.Bytes(), &view); err != nil || view.Number != "853933" || view.Scenario != scenario || len(view.Items) != 10 {
+		t.Fatalf("invalid response %v %v", view, err)
+	}
+	if view.Invoice != nil && view.Invoice.URL != path+"/invoice" {
+		t.Errorf("unusable invoice link %q", view.Invoice.URL)
+	}
+	if !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+		t.Error("not JSON")
 	}
 }

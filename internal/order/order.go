@@ -90,26 +90,38 @@ func Parse(raw []byte) (Order, error) {
 			return Order{}, fmt.Errorf("invalid item %d", p.ID)
 		}
 		seen[p.ID] = true
+		amount, err := p.quoteAmount(total)
+		if err != nil {
+			return Order{}, err
+		}
 		if p.Status == "pending" {
-			if p.SupplierName != nil || p.SupplierSKU != nil || p.UnitPriceKopecks != nil || p.LineTotalKopecks != nil || p.ShippingETA != nil {
-				return Order{}, fmt.Errorf("pending item %d has an offer", p.ID)
-			}
 			continue
 		}
-		if p.Status != "matched" || p.SupplierName == nil || *p.SupplierName == "" || p.SupplierSKU == nil || *p.SupplierSKU == "" ||
-			p.UnitPriceKopecks == nil || p.LineTotalKopecks == nil {
-			return Order{}, fmt.Errorf("incomplete offer for item %d", p.ID)
-		}
-		price := *p.UnitPriceKopecks
-		if price < 0 || price > (math.MaxInt64-total)/p.Quantity || price*p.Quantity != *p.LineTotalKopecks {
-			return Order{}, fmt.Errorf("invalid amount for item %d", p.ID)
-		}
 		matched++
-		total += price * p.Quantity
+		total += amount
 	}
 	if matched != o.ProcessedCount || o.TotalKopecks == nil || total != *o.TotalKopecks {
 		return Order{}, errors.New("quote totals do not match")
 	}
 	o.TotalKopecks = &total
 	return o, nil
+}
+
+// The quantity is positive before the overflow check.
+func (p Item) quoteAmount(total int64) (int64, error) {
+	if p.Status == "pending" {
+		if p.SupplierName != nil || p.SupplierSKU != nil || p.UnitPriceKopecks != nil || p.LineTotalKopecks != nil || p.ShippingETA != nil {
+			return 0, fmt.Errorf("pending item %d has an offer", p.ID)
+		}
+		return 0, nil
+	}
+	if p.Status != "matched" || p.SupplierName == nil || *p.SupplierName == "" || p.SupplierSKU == nil || *p.SupplierSKU == "" ||
+		p.UnitPriceKopecks == nil || p.LineTotalKopecks == nil {
+		return 0, fmt.Errorf("incomplete offer for item %d", p.ID)
+	}
+	price := *p.UnitPriceKopecks
+	if price < 0 || price > (math.MaxInt64-total)/p.Quantity || price*p.Quantity != *p.LineTotalKopecks {
+		return 0, fmt.Errorf("invalid amount for item %d", p.ID)
+	}
+	return price * p.Quantity, nil
 }

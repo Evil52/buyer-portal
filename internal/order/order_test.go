@@ -83,18 +83,7 @@ func TestScenariosIndependent(t *testing.T) {
 			if err != nil || v.Scenario != tc.id || v.Step != tc.step || v.PaymentStatus != tc.payment {
 				t.Fatalf("wrong state %+v, %v", v, err)
 			}
-			if tc.id == "received" {
-				if v.ProcessedCount != 0 || v.Invoice != nil || v.TotalKopecks != nil {
-					t.Error("premature invoice")
-				}
-				for _, p := range v.Items {
-					if p.SupplierName != nil || p.Status != "pending" || p.UnitPriceKopecks != nil || p.SupplierSKU != nil || p.ShippingETA != nil {
-						t.Errorf("offer leaked: %v", p)
-					}
-				}
-			} else if v.Invoice == nil || v.Items[0].SupplierName == nil || *v.TotalKopecks != 13178600 {
-				t.Error("invoice missing or changed")
-			}
+			checkScenarioInvoice(t, v)
 		})
 	}
 	if _, err := o.View("invalid"); err == nil {
@@ -138,5 +127,21 @@ func TestUndatedOffersRemainInQuote(t *testing.T) {
 	}
 	if total != *v.TotalKopecks {
 		t.Errorf("sum of shipping totals differs from invoice: %d", total)
+	}
+}
+
+func checkScenarioInvoice(t *testing.T, v View) {
+	t.Helper()
+	if v.Scenario == "received" {
+		if v.ProcessedCount != 0 || v.Invoice != nil || v.TotalKopecks != nil {
+			t.Error("premature invoice")
+		}
+		for _, p := range v.Items {
+			if p.SupplierName != nil || p.Status != "pending" || p.UnitPriceKopecks != nil || p.SupplierSKU != nil || p.ShippingETA != nil {
+				t.Errorf("offer leaked: %v", p)
+			}
+		}
+	} else if v.Invoice == nil || v.Items[0].SupplierName == nil || *v.TotalKopecks != 13178600 {
+		t.Error("invoice missing or changed")
 	}
 }

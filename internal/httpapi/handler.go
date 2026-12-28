@@ -14,34 +14,43 @@ import (
 
 type endpoint func(http.ResponseWriter, *http.Request, order.View)
 
+func withOrder(o order.Order, method string, next endpoint) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if id := r.PathValue("id"); id != "current" && id != o.Number {
+			fail(w, 404, "order not found")
+			return
+		}
+		allow := method
+		if method == http.MethodGet {
+			allow = "GET, HEAD"
+		}
+		if r.Method != method && (method != http.MethodGet || r.Method != http.MethodHead) {
+			w.Header().Set("Allow", allow)
+			fail(w, 405, "method not allowed")
+			return
+		}
+		scenario := r.URL.Query().Get("scenario")
+		if scenario == "" {
+			scenario = "matching"
+		}
+		v, err := o.View(scenario)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		if v.Invoice != nil {
+			v.Invoice.URL = "/api/orders/" + o.Number + "/invoice"
+		}
+		next(w, r, v)
+	}
+}
+
 func New(o order.Order, pdf []byte) http.Handler {
 	mux := http.NewServeMux()
 	register := func(method, path string, next endpoint) {
-		mux.HandleFunc("/api/orders/{id}"+path, func(w http.ResponseWriter, r *http.Request) {
-			if id := r.PathValue("id"); id != "current" && id != o.Number {
-				fail(w, 404, "order not found")
-				return
-			}
-			if r.Method != method && !(method == "GET" && r.Method == "HEAD") {
-				w.Header().Set("Allow", method)
-				fail(w, 405, "method not allowed")
-				return
-			}
-			scenario := r.URL.Query().Get("scenario")
-			if scenario == "" {
-				scenario = "matching"
-			}
-			v, err := o.View(scenario)
-			if err != nil {
-				fail(w, 400, err.Error())
-				return
-			}
-			if v.Invoice != nil {
-				v.Invoice.URL = "/api/orders/" + o.Number + "/invoice"
-			}
-			next(w, r, v)
-		})
+		mux.HandleFunc("/api/orders/{id}"+path, withOrder(o, method, next))
 	}
+
 	register("GET", "", func(w http.ResponseWriter, _ *http.Request, v order.View) { respond(w, 200, v) })
 	register("POST", "/approve", func(w http.ResponseWriter, _ *http.Request, v order.View) {
 		next, err := v.Approve()
