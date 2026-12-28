@@ -95,7 +95,7 @@ export function Items({ order: o, filters, onChange }: Readonly<Props>) {
             >
               <Truck size={18} />
               <span>
-                Сроки<span> отгрузки</span>
+                Сроки<span className={s.detail}> отгрузки</span>
               </span>
             </button>
           )}

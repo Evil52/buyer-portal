@@ -216,12 +216,12 @@
   color: var(--accent);
   font-weight: 600;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1160px) {
   .bar {
     gap: 46px;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .bar {
     gap: 30px;
   }
@@ -324,7 +324,7 @@
     display: none;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 595px) {
   .brand {
     width: min-content;
     font-size: 16px;

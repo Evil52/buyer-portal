@@ -271,7 +271,7 @@
   width: auto;
   padding-inline: 24px;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1160px) {
   .grid {
     gap: 16px;
     grid-template-columns: minmax(0, 1.65fr) minmax(342px, 1fr);
@@ -295,7 +295,7 @@
     font-size: 12px;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .grid {
     grid-template-columns: 1fr 320px;
   }
