@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+test('invoice is downloadable and identical to the supplied PDF', async ({ page }) => {
+  await page.goto('/')
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: /Скачать счёт/ }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/853933\.pdf$/)
+  expect(await readFile(await file.path())).toEqual(await readFile('../materials/invoice-demo.pdf'))
+})
+
+test('payer details, six scenarios and approval without payment', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Реквизиты покупателя/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('buyer@example.com')
+  await page.keyboard.press('Escape')
+  const demo = async (label: string) => {
+    await page.getByRole('button', { name: /Демо-режим/ }).click()
+    await page.getByRole('button', { name: label, exact: true }).click()
+  }
+  await demo('Заявка принята')
+  await expect(page.getByText('Счёт пока не выставлен')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Скачать счёт/ })).toHaveCount(0)
+  await demo('Нужно согласование')
+  await page.getByRole('button', { name: /Согласовать 9 позиций/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Подтвердить' }).click()
+  await expect(page.getByText('Предложение согласовано')).toBeVisible()
+  await expect(page.getByText('Не оплачен')).toBeVisible()
+  await demo('Сборка заказа')
+  await expect(page.getByText('Оплачен', { exact: true })).toBeVisible()
+  await demo('Заказ отгружен')
+  await expect(page.getByRole('heading', { name: 'Заказ отгружен' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Не оплачен')).toBeVisible()
+})
+
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test('readable at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(page.getByText('Ожидает подбора', { exact: true }).first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    )
+    await page.getByRole('button', { name: /В подборе 1/ }).click()
+    await expect(page.getByRole('table')).not.toContainText('Sinikon')
+    await expect(page.getByRole('table')).toContainText('Тройник DN160/110')
+  })
+}

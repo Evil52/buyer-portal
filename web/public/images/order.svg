@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="184" viewBox="0 0 300 184" fill="none">
+  <defs>
+    <linearGradient id="front" x1="0" x2=".95" y1="0" y2="1">
+      <stop stop-color="#C2B3FF"/><stop offset=".47" stop-color="#A48AFF"/><stop offset="1" stop-color="#8667F4"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="1" x2=".35" y2="0">
+      <stop stop-color="#6747DA"/><stop offset="1" stop-color="#987AFC"/>
+    </linearGradient>
+    <linearGradient id="inside" x2=".8" y2=".5">
+      <stop stop-color="#A18AF4"/><stop offset="1" stop-color="#6645D2"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".25" y2="1">
+      <stop stop-color="white"/><stop offset=".68" stop-color="#FAF9FF"/><stop offset="1" stop-color="#C7B4FF"/>
+    </linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2=".55" y2=".89">
+      <stop stop-color="#E9E1FF"/><stop offset=".54" stop-color="#D2C4FF"/><stop offset="1" stop-color="#B8A0FF"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".9" y2=".95">
+      <stop stop-color="#BBACFF"/><stop offset=".48" stop-color="#7551F6"/><stop offset="1" stop-color="#5332CB"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".2" y1="0" x2=".75" y2=".94">
+      <stop stop-color="#FFF" stop-opacity=".96"/><stop offset=".57" stop-color="#DBE1FF" stop-opacity=".76"/><stop offset="1" stop-color="#F8F9FF" stop-opacity=".98"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1=".9" x2=".85" y2="0">
+      <stop stop-color="#4821BD"/><stop offset=".48" stop-color="#7042F2"/><stop offset=".9" stop-color="#A58BFF"/>
+    </linearGradient>
+    <filter id="blur" x="-60%" y="-200%" width="220%" height="500%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="soft" x="-50%" y="-40%" width="200%" height="200%"><feDropShadow dx="-2" dy="4" stdDeviation="3" flood-color="#3517A3" flood-opacity=".23"/></filter>
+    <path id="spark" d="M0-9C1.4-2.2 2.2-1.6 9 0 2.2 1.5 1.6 2.2 0 9-1.5 2.2-2.2 1.6-9 0-2.2-1.6-1.4-2.2 0-9Z"/>
+  </defs>
+  <ellipse cx="153" cy="158" rx="98" ry="9" fill="#7254D6" opacity=".17" filter="url(#blur)"/>
+  <path d="M8 121C-5 89 60 124 55 142S10 117 67 83M215 66C227 30 277 16 276 40S224 48 250 76Q270 99 301 78" stroke="#BCA8FB" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <use href="#spark" transform="translate(67 37)" fill="#A88AFC"/>
+  <use href="#spark" transform="translate(245 96) scale(.8)" fill="#9475F8"/>
+  <use href="#spark" transform="translate(42 68) scale(.56)" fill="#fff"/>
+  <use href="#spark" transform="translate(215 19) scale(.7)" fill="#fff"/>
+  <circle cx="90" cy="21" r="3" fill="#C5AEFF"/>
+  <circle cx="243" cy="62" r="3.3" fill="#B497FC"/>
+  <circle cx="75" cy="144" r="2" fill="#9E83F5"/>
+  <!-- Open carton -->
+  <path d="m81 76 60-25 73 18-61 30Z" fill="url(#inside)"/>
+  <path d="m81 76-19-20 62-22 17 17Z" fill="url(#flap)" stroke="#D8CBFF" stroke-linejoin="round" stroke-width="2"/>
+  <path d="m141 51 20-20 72 16-19 22Z" fill="#C0A9FE" stroke="#C0A9FE" stroke-linejoin="round" stroke-width="2"/>
+  <g transform="matrix(.96 .16 -.13 .99 108 7)" filter="url(#soft)">
+    <rect x="3" y="1" width="79" height="99" rx="7" fill="#CBC3F9"/>
+    <rect width="79" height="99" rx="7" fill="url(#paper)" stroke="#fff"/>
+    <path d="M14 16h26" stroke="#8968F5" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M30 33h34M30 49h26M30 65h33" stroke="#C8B9FB" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="m12 32 3 3 5-6m-8 19 3 3 5-6m-8 19 3 3 5-6" stroke="#7952F2" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="m81 76 72 22v66l-69-22q-3-.9-3-4Z" fill="url(#front)"/>
+  <path d="m153 98 61-29v64q0 3-3 4l-58 27Z" fill="url(#side)"/>
+  <path d="M153 98v64" stroke="#DACBFF" stroke-opacity=".58" stroke-width="1.5"/>
+  <path d="m153 98 61-29 17 20-61 30Z" fill="url(#flap)" stroke="#D4C0FF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m81 76 72 22-18 25-74-24Z" fill="url(#flap)" filter="url(#soft)" stroke="#DBCAFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m81 76 72 22 61-29" stroke="#F0E7FF" stroke-width="1.5"/>
+  <path d="m91 123 26 8v14l-26-8z" fill="#F6F1FF" opacity=".95"/>
+  <path d="M95 127v8m3-7v8m3-7v8m4-7v8m2-7v8m4-7v8m2-8v8" stroke="#9272EB" stroke-width="1.2"/>
+  <!-- Magnifier -->
+  <g filter="url(#soft)">
+    <path d="m216 131 15 15" stroke="#8966F2" stroke-width="9"/>
+    <path d="m228 143 22 20" stroke="#4E30BF" stroke-linecap="round" stroke-width="16"/>
+    <path d="m229 141 22 20" stroke="url(#handle)" stroke-linecap="round" stroke-width="15"/>
+    <circle cx="197" cy="113" r="30" fill="url(#glass)" stroke="#5B32C7" stroke-width="8"/>
+    <circle cx="199" cy="111" r="30" stroke="url(#edge)" stroke-width="7"/>
+    <path d="M170.5 109A28 28 0 0 1 199 83" stroke="#D5CCFF" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M181 108a19 19 0 0 1 14-15" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <path d="M211 126a19 19 0 0 0 6-10" stroke="white" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
