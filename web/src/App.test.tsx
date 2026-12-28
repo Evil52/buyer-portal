@@ -113,7 +113,7 @@ it('retries the scenario that failed, keeping the previous quote until it succee
   expect(await screen.findByRole('alert')).toBeVisible()
   expect(screen.getByText('Подбираем товары')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Повторить' }))
-  expect(fetcher.mock.calls[1][0]).toBe('/api/orders/853933?scenario=review')
+  expect(fetcher.mock.calls[1][0]).toBe('/api/orders/current?scenario=review')
   expect(await screen.findByText('Согласуйте предложение')).toBeVisible()
 })
 

@@ -31,6 +31,7 @@ test('payer details, six scenarios and approval without payment', async ({ page 
   await page.getByRole('button', { name: /Реквизиты покупателя/ }).click()
   await expect(page.getByRole('dialog')).toContainText('buyer@example.com')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('button',{name:/Реквизиты покупателя/})).toBeFocused()
   const demo = async (label: string) => {
     await page.getByRole('button', { name: /Демо-режим/ }).click()
     await page.getByRole('button', { name: label, exact: true }).click()
@@ -45,13 +46,14 @@ test('payer details, six scenarios and approval without payment', async ({ page 
   await expect(page.getByText('Не оплачен')).toBeVisible()
   await demo('Сборка заказа')
   await expect(page.getByText('Оплачен', { exact: true })).toBeVisible()
+  await expect(page.getByRole('table')).not.toContainText('после оплаты')
   await demo('Заказ отгружен')
   await expect(page.getByRole('heading', { name: 'Заказ отгружен' })).toBeVisible()
   await page.reload()
   await expect(page.getByText('Не оплачен')).toBeVisible()
 })
 
-for (const width of [320, 390, 768, 1024, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440, 1920]) {
   test('readable at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
