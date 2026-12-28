@@ -5,6 +5,16 @@ import userEvent from '@testing-library/user-event'
 import data from '../../materials/order.json'
 import App from './App'
 
+// jsdom lacks the native dialog methods. Playwright checks focus and Escape in Chromium.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -105,4 +115,67 @@ it('retries the scenario that failed, keeping the previous quote until it succee
   await user.click(screen.getByRole('button', { name: 'Повторить' }))
   expect(fetcher.mock.calls[1][0]).toBe('/api/orders/853933?scenario=review')
   expect(await screen.findByText('Согласуйте предложение')).toBeVisible()
+})
+
+it('opens the shipping breakdown for the complete order regardless of the product search', async () => {
+  const user = userEvent.setup()
+  const view = {
+    ...data,
+    scenario: 'matching',
+    step: 1,
+    shippingGroups: [
+      {
+        shippingEta: data.items[0].shippingEta,
+        itemIds: [1, 2, 3, 4, 5, 6, 7],
+        totalKopecks: 6584400,
+      },
+      { shippingEta: data.items[7].shippingEta, itemIds: [8, 9], totalKopecks: 6594200 },
+    ],
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(view)),
+  )
+  render(<App />)
+  await user.type(await screen.findByRole('searchbox'), 'Sinikon')
+  await user.click(screen.getByRole('button', { name: 'Сроки отгрузки' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Сроки отгрузки' })
+  expect(dialog).toHaveTextContent('после оплаты')
+  expect(dialog).toHaveTextContent('65 844 ₽')
+  expect(dialog).toHaveTextContent('65 942 ₽')
+  expect(dialog).toHaveTextContent('131 786 ₽')
+  expect(dialog).toHaveTextContent('Цена уточняется')
+  expect(within(dialog).queryByText('0 ₽')).not.toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: 'Закрыть' }))
+  expect(screen.getByRole('searchbox')).toHaveValue('Sinikon')
+})
+
+it('compares both names and steps through only the matching search results', async () => {
+  const user = userEvent.setup()
+  await loadOrder()
+  await user.type(screen.getByRole('searchbox'), 'отвод')
+  await user.click(screen.getByRole('button', { name: /Отвод ПВХ.*45°/ }))
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('Ваша заявка')).toBeVisible()
+  expect(within(dialog).getByText('Предложение поставщика')).toBeVisible()
+  expect(dialog).toHaveTextContent('Отвод DN110 45°')
+  expect(dialog).toHaveTextContent('Отвод ПВХ для наружной канализации DN110, 45°')
+  const prev = within(dialog).getByRole('button', { name: 'Предыдущая позиция' })
+  const next = within(dialog).getByRole('button', { name: 'Следующая позиция' })
+  expect(prev).toBeDisabled()
+  await user.click(next)
+  expect(dialog).toHaveTextContent('Отвод DN110 87°')
+  expect(next).toBeDisabled()
+  await user.click(prev)
+  expect(dialog).toHaveTextContent('DEMO-003')
+})
+
+it('labels an unanswered request without duplicating it as a quote', async () => {
+  const user = userEvent.setup()
+  await loadOrder()
+  await user.click(screen.getByRole('button', { name: 'Тройник DN160/110 45°' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getAllByText('Тройник DN160/110 45°')).toHaveLength(1)
+  expect(dialog).toHaveTextContent('Ожидает подбора')
+  expect(dialog).not.toHaveTextContent('₽')
 })
