@@ -36,5 +36,5 @@ func (v View) Approve() (View, error) {
 	if v.Scenario != "review" {
 		return View{}, errors.New("order is not awaiting approval")
 	}
-	return v.Order.View("approved")
+	return v.View("approved")
 }
