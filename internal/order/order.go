@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/mail"
+	"regexp"
+	"strings"
 )
 
 type Order struct {
@@ -53,6 +56,21 @@ type View struct {
 	Step     int    `json:"step"`
 }
 
+var validID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`)
+
+func (p Payer) valid() bool {
+	addr, err := mail.ParseAddress(p.Email)
+	if err != nil || addr.Address != p.Email {
+		return false
+	}
+	for _, value := range []string{p.Name, p.INN, p.KPP, p.Address} {
+		if strings.TrimSpace(value) == "" {
+			return false
+		}
+	}
+	return true
+}
+
 // Parse validates the quote against both the individual lines and the supplied
 // control totals. An unpriced item must stay distinguishable from a zero price.
 func Parse(raw []byte) (Order, error) {
@@ -60,8 +78,8 @@ func Parse(raw []byte) (Order, error) {
 	if err := json.Unmarshal(raw, &o); err != nil {
 		return Order{}, err
 	}
-	if o.Currency != "RUB" || o.Number == "" || o.TotalCount != len(o.Items) ||
-		o.Invoice == nil || o.Invoice.Number == "" || o.PaymentStatus != "unpaid" {
+	if o.Currency != "RUB" || !validID.MatchString(o.Number) || !o.Payer.valid() || o.TotalCount != len(o.Items) ||
+		o.Invoice == nil || !validID.MatchString(o.Invoice.Number) || o.PaymentStatus != "unpaid" {
 		return Order{}, errors.New("invalid demo order header")
 	}
 	var total int64

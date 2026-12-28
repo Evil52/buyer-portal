@@ -2,6 +2,29 @@ package order
 
 import "errors"
 
+func clone[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	return new(*p)
+}
+
+func (o Order) snapshot() Order {
+	o.Invoice = clone(o.Invoice)
+	o.TotalKopecks = clone(o.TotalKopecks)
+	items := make([]Item, len(o.Items))
+	for i, p := range o.Items {
+		p.SupplierName = clone(p.SupplierName)
+		p.SupplierSKU = clone(p.SupplierSKU)
+		p.ShippingETA = clone(p.ShippingETA)
+		p.UnitPriceKopecks = clone(p.UnitPriceKopecks)
+		p.LineTotalKopecks = clone(p.LineTotalKopecks)
+		items[i] = p
+	}
+	o.Items = items
+	return o
+}
+
 // View creates a snapshot for a single visitor. Demo state is never shared
 // between requests and cannot change the original quote or PDF.
 func (o Order) View(id string) (View, error) {
@@ -22,12 +45,17 @@ func (o Order) View(id string) (View, error) {
 		v.Step = 2
 	case "packing":
 		v.Step = 3
-		v.PaymentStatus = "paid"
 	case "shipped":
 		v.Step = 4
-		v.PaymentStatus = "paid"
 	default:
 		return View{}, errors.New("unknown scenario")
+	}
+	if id != "received" {
+		v.Order = o.snapshot()
+
+		if id == "packing" || id == "shipped" {
+			v.PaymentStatus = "paid"
+		}
 	}
 	if v.Invoice != nil && id != "shipped" {
 		v.ShippingGroups = shippingGroups(v.Items)
