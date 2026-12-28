@@ -47,6 +47,7 @@ type Item struct {
 }
 
 type View struct {
+	ShippingGroups []ShippingGroup `json:"shippingGroups,omitempty"`
 	Order
 	Scenario string `json:"scenario"`
 	Step     int    `json:"step"`

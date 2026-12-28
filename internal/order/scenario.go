@@ -29,6 +29,9 @@ func (o Order) View(id string) (View, error) {
 	default:
 		return View{}, errors.New("unknown scenario")
 	}
+	if v.Invoice != nil && id != "shipped" {
+		v.ShippingGroups = shippingGroups(v.Items)
+	}
 	return v, nil
 }
 

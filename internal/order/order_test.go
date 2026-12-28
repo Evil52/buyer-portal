@@ -116,3 +116,27 @@ func TestApproval(t *testing.T) {
 		t.Fatalf("agreement changed payment or pending line: %v %v", next, err)
 	}
 }
+
+func TestUndatedOffersRemainInQuote(t *testing.T) {
+	o := sample(t)
+	o.Items[0].ShippingETA = nil
+	o.Items[8].ShippingETA = new(string)
+	v, err := o.View("review")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.ShippingGroups) != 3 {
+		t.Fatalf("invalid shipping breakdown: %v", v.ShippingGroups)
+	}
+	unknown := v.ShippingGroups[2]
+	if unknown.ShippingETA != nil || len(unknown.ItemIDs) != 2 || unknown.TotalKopecks != 3354600 {
+		t.Errorf("unknown dates: %+v", unknown)
+	}
+	var total int64
+	for _, g := range v.ShippingGroups {
+		total += g.TotalKopecks
+	}
+	if total != *v.TotalKopecks {
+		t.Errorf("sum of shipping totals differs from invoice: %d", total)
+	}
+}
