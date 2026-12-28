@@ -4,6 +4,8 @@ package order
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math"
 )
 
 type Order struct {
@@ -50,16 +52,43 @@ type View struct {
 	Step     int    `json:"step"`
 }
 
+// Parse validates the quote against both the individual lines and the supplied
+// control totals. An unpriced item must stay distinguishable from a zero price.
 func Parse(raw []byte) (Order, error) {
 	var o Order
-	err := json.Unmarshal(raw, &o)
-	return o, err
-}
-
-func (o Order) View(id string) (View, error) {
-	return View{Order: o, Scenario: id}, nil
-}
-
-func (v View) Approve() (View, error) {
-	return v, errors.New("not implemented")
+	if err := json.Unmarshal(raw, &o); err != nil {
+		return Order{}, err
+	}
+	if o.Currency != "RUB" || o.Number == "" || o.TotalCount != len(o.Items) || o.Invoice == nil || o.PaymentStatus != "unpaid" {
+		return Order{}, errors.New("invalid demo order header")
+	}
+	var total int64
+	matched := 0
+	seen := make(map[int]bool)
+	for _, p := range o.Items {
+		if p.ID <= 0 || seen[p.ID] || p.ClientName == "" || p.Quantity <= 0 || p.Unit == "" {
+			return Order{}, fmt.Errorf("invalid item %d", p.ID)
+		}
+		seen[p.ID] = true
+		if p.Status == "pending" {
+			if p.SupplierName != nil || p.SupplierSKU != nil || p.UnitPriceKopecks != nil || p.LineTotalKopecks != nil || p.ShippingETA != nil {
+				return Order{}, fmt.Errorf("pending item %d has an offer", p.ID)
+			}
+			continue
+		}
+		if p.Status != "matched" || p.SupplierName == nil || *p.SupplierName == "" || p.SupplierSKU == nil || p.UnitPriceKopecks == nil || p.LineTotalKopecks == nil {
+			return Order{}, fmt.Errorf("incomplete offer for item %d", p.ID)
+		}
+		price := *p.UnitPriceKopecks
+		if price < 0 || price > (math.MaxInt64-total)/p.Quantity || price*p.Quantity != *p.LineTotalKopecks {
+			return Order{}, fmt.Errorf("invalid amount for item %d", p.ID)
+		}
+		matched++
+		total += price * p.Quantity
+	}
+	if matched != o.ProcessedCount || o.TotalKopecks == nil || total != *o.TotalKopecks {
+		return Order{}, errors.New("quote totals do not match")
+	}
+	o.TotalKopecks = &total
+	return o, nil
 }
