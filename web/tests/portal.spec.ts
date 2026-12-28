@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+test('keeps the portal name in the header and tab across sections', async ({ page }) => {
+  const response = await page.goto('/')
+  const name = 'Кабинет покупателя'
+  const orderTitle = 'Заявка №853933 · ' + name
+  expect(await response?.text()).toContain('<title>' + orderTitle + '</title>')
+  const home = page.getByRole('link', { name, exact: true })
+  await expect(home).toBeVisible()
+  await expect(page).toHaveTitle(orderTitle)
+  for (const section of ['Мои заявки', 'Счета']) {
+    await page.getByRole('link', { name: section, exact: true }).click()
+    await expect(page).toHaveTitle(section + ' · ' + name)
+  }
+  await home.click()
+  await expect(page).toHaveTitle(orderTitle)
+})
+
 test('invoice is downloadable and identical to the supplied PDF', async ({ page }) => {
   await page.goto('/')
   const download = page.waitForEvent('download')
