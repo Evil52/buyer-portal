@@ -1,0 +1,2 @@
+# Vendor default used once to initialize a disposable SonarQube container.
+99359d3718c5e845fac2d01c876808fdbb318432:ci/sonar.sh:curl-auth-user:33

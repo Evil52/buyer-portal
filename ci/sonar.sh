@@ -34,8 +34,10 @@ curl -fsS "$base/api/system/status" | jq -e '.status == "UP"' >/dev/null
 
 if [[ -z $local_instance ]]; then
   password="Aa9!$(openssl rand -hex 32)"
-  printf 'login=admin&previousPassword=admin&password=%s' "$password" |
-    curl -fsS -u admin:admin "$base/api/users/change_password" --data-binary @-
+  # Only the fresh, ephemeral image has the vendor's initial admin credentials.
+  initial=admin
+  printf 'user = "%s:%s"\ndata = "login=admin&previousPassword=%s&password=%s"\n' \
+    "$initial" "$initial" "$initial" "$password" | curl -fsS -K - "$base/api/users/change_password"
 else
   password=${SONAR_LOCAL_PASSWORD:?set SONAR_LOCAL_PASSWORD}
 fi
