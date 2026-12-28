@@ -179,3 +179,23 @@ it('labels an unanswered request without duplicating it as a quote', async () =>
   expect(dialog).toHaveTextContent('Ожидает подбора')
   expect(dialog).not.toHaveTextContent('₽')
 })
+
+it('distinguishes the current step, the next step and the payment state', async () => {
+  await loadOrder()
+  const steps = screen.getByRole('list', { name: 'Этап 2 из 5' })
+  const parts = within(steps).getAllByRole('listitem')
+  expect(parts).toHaveLength(5)
+  expect(parts[0]).toHaveTextContent('Завершено')
+  expect(parts[1]).toHaveAttribute('aria-current', 'step')
+  expect(parts[2]).toHaveTextContent('Далее. Согласование')
+  expect(steps).not.toHaveTextContent('оплачен')
+  expect(within(screen.getByRole('region', { name: 'Счёт' })).getByText('Не оплачен')).toBeVisible()
+})
+
+it('identifies the unquoted name as the original request in the pending view', async () => {
+  const user = userEvent.setup()
+  await loadOrder()
+  await user.click(screen.getByRole('button', { name: /В подборе 1/ }))
+  expect(screen.getByRole('columnheader', { name: 'Позиция из заявки' })).toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: 'Товар поставщика' })).not.toBeInTheDocument()
+})

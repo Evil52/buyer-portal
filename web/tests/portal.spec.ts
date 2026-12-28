@@ -106,3 +106,11 @@ for (const width of [320, 1280]) {
     await expect(schedule).toHaveCount(0)
   })
 }
+
+test('keeps the column names visible while reading the last lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  const last = page.getByRole('button', { name: 'Тройник DN160/110 45°' })
+  await last.scrollIntoViewIfNeeded()
+  await expect(page.getByRole('columnheader', { name: 'Сумма' })).toBeInViewport()
+})
