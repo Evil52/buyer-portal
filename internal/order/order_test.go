@@ -40,15 +40,20 @@ func TestQuote(t *testing.T) {
 
 func TestRejectInconsistentData(t *testing.T) {
 	for name, change := range map[string]func(*Order){
-		"duplicate id":      func(o *Order) { o.Items[0].ID = o.Items[1].ID },
-		"wrong amount":      func(o *Order) { *o.Items[0].LineTotalKopecks++ },
-		"wrong total":       func(o *Order) { *o.TotalKopecks++ },
-		"wrong count":       func(o *Order) { o.ProcessedCount++ },
-		"wrong quantity":    func(o *Order) { o.Items[0].Quantity = -1 },
-		"missing price":     func(o *Order) { o.Items[1].UnitPriceKopecks = nil },
-		"price for pending": func(o *Order) { o.Items[9].UnitPriceKopecks = new(int64) },
-		"unknown status":    func(o *Order) { o.Items[0].Status = "random" },
-		"negative price":    func(o *Order) { *o.Items[0].UnitPriceKopecks = -1 },
+		"missing invoice":        func(o *Order) { o.Invoice = nil },
+		"wrong currency":         func(o *Order) { o.Currency = "EUR" },
+		"unknown line count":     func(o *Order) { o.TotalCount = 0 },
+		"unknown SKU":            func(o *Order) { *o.Items[0].SupplierSKU = "" },
+		"invalid invoice number": func(o *Order) { o.Invoice.Number = "" },
+		"duplicate id":           func(o *Order) { o.Items[0].ID = o.Items[1].ID },
+		"wrong amount":           func(o *Order) { *o.Items[0].LineTotalKopecks++ },
+		"wrong total":            func(o *Order) { *o.TotalKopecks++ },
+		"wrong count":            func(o *Order) { o.ProcessedCount++ },
+		"wrong quantity":         func(o *Order) { o.Items[0].Quantity = -1 },
+		"missing price":          func(o *Order) { o.Items[1].UnitPriceKopecks = nil },
+		"price for pending":      func(o *Order) { o.Items[9].UnitPriceKopecks = new(int64) },
+		"unknown status":         func(o *Order) { o.Items[0].Status = "random" },
+		"negative price":         func(o *Order) { *o.Items[0].UnitPriceKopecks = -1 },
 	} {
 		t.Run(name, func(t *testing.T) {
 			o := sample(t)

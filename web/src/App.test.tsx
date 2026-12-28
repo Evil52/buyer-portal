@@ -78,3 +78,31 @@ it('can recover when the API fails', async () => {
   await user.click(await screen.findByRole('button', { name: 'Повторить' }))
   expect(await screen.findByRole('heading', { name: /Заявка №853933/ })).toBeVisible()
 })
+
+it('points directly to the unresolved product even with a search active', async () => {
+  const user = userEvent.setup()
+  await loadOrder()
+  await user.type(screen.getByRole('searchbox'), 'Sinikon')
+  await user.click(screen.getByRole('button', { name: /тройник DN160\/110/i }))
+  const table = screen.getByRole('table')
+  expect(table).toHaveTextContent(data.items[9].clientName)
+  expect(table).not.toHaveTextContent('Sinikon')
+  expect(screen.getByRole('searchbox')).toHaveValue('')
+})
+
+it('retries the scenario that failed, keeping the previous quote until it succeeds', async () => {
+  const user = userEvent.setup()
+  await loadOrder()
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ ...data, scenario: 'review', step: 2 }))
+  vi.stubGlobal('fetch', fetcher)
+  await user.click(screen.getByRole('button', { name: 'Демо-режим' }))
+  await user.click(screen.getByRole('button', { name: 'Нужно согласование' }))
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByText('Подбираем товары')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Повторить' }))
+  expect(fetcher.mock.calls[1][0]).toBe('/api/orders/853933?scenario=review')
+  expect(await screen.findByText('Согласуйте предложение')).toBeVisible()
+})

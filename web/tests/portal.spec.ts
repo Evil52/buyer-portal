@@ -49,3 +49,24 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await expect(page.getByRole('table')).toContainText('Тройник DN160/110')
   })
 }
+
+test('line details and navigation keep the same invoice', async ({ page }) => {
+  await page.goto('/')
+  const item = page.getByRole('button', { name: 'Клапан обратный канализационный DN110' })
+  await item.click()
+  const details = page.getByRole('dialog')
+  await expect(details).toContainText('DEMO-009')
+  await expect(details).toContainText('5–7 рабочих дней после оплаты')
+  await expect(details).toContainText('17 242 ₽')
+  await page.keyboard.press('Escape')
+  await expect(details).not.toBeVisible()
+  await page.getByRole('link', { name: 'Мои заявки' }).click()
+  await page.getByRole('link', { name: /Заявка №853933/ }).click()
+  await page.getByRole('link', { name: 'Счета' }).click()
+  await expect(page.getByRole('link', { name: /Скачать счёт/ })).toHaveAttribute(
+    'href',
+    '/api/orders/853933/invoice',
+  )
+  await page.getByRole('link', { name: /Перейти к заявке/ }).click()
+  await expect(page.getByRole('table')).toBeVisible()
+})
