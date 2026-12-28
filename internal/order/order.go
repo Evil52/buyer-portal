@@ -59,7 +59,8 @@ func Parse(raw []byte) (Order, error) {
 	if err := json.Unmarshal(raw, &o); err != nil {
 		return Order{}, err
 	}
-	if o.Currency != "RUB" || o.Number == "" || o.TotalCount != len(o.Items) || o.Invoice == nil || o.PaymentStatus != "unpaid" {
+	if o.Currency != "RUB" || o.Number == "" || o.TotalCount != len(o.Items) ||
+		o.Invoice == nil || o.Invoice.Number == "" || o.PaymentStatus != "unpaid" {
 		return Order{}, errors.New("invalid demo order header")
 	}
 	var total int64
@@ -76,7 +77,8 @@ func Parse(raw []byte) (Order, error) {
 			}
 			continue
 		}
-		if p.Status != "matched" || p.SupplierName == nil || *p.SupplierName == "" || p.SupplierSKU == nil || p.UnitPriceKopecks == nil || p.LineTotalKopecks == nil {
+		if p.Status != "matched" || p.SupplierName == nil || *p.SupplierName == "" || p.SupplierSKU == nil || *p.SupplierSKU == "" ||
+			p.UnitPriceKopecks == nil || p.LineTotalKopecks == nil {
 			return Order{}, fmt.Errorf("incomplete offer for item %d", p.ID)
 		}
 		price := *p.UnitPriceKopecks

@@ -69,7 +69,7 @@ export function Payer({ payer, close }: { payer: Order['payer']; close: () => vo
     <Dialog title="Реквизиты покупателя" onClose={close}>
       <p className={s.modalSubtitle}>Покупатель и плательщик</p>
       <h3>{payer.name}</h3>
-      <dl className={s.details}>
+      <dl>
         <dt>ИНН</dt>
         <dd>{payer.inn}</dd>
         <dt>КПП</dt>

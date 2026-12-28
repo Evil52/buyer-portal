@@ -36,7 +36,7 @@ function Shipping({ item, shipped }: { item: Item; shipped: boolean }) {
   const interval = item.shippingEta
     .replace(' после оплаты', '')
     .replace('-', '–')
-    .replace(/рабочих?/, 'раб.')
+    .replace(/рабочи(х|й)/, 'раб.')
   return (
     <span className={s.eta}>
       <Truck size={17} />
@@ -63,7 +63,7 @@ function ItemDetails({
         {photo(p)}
         <h3>{p.supplierName || p.clientName}</h3>
       </div>
-      <dl className={s.details}>
+      <dl>
         {p.supplierSku && (
           <>
             <dt>Артикул</dt>
@@ -130,7 +130,7 @@ export function Items({ order: o, filters, onChange }: Props) {
             </button>
           ))}
         </div>
-        <label className={s.search}>
+        <div className={s.search}>
           <Search size={18} />
           <input
             type="search"
@@ -144,7 +144,7 @@ export function Items({ order: o, filters, onChange }: Props) {
               <X size={17} />
             </button>
           )}
-        </label>
+        </div>
       </header>
       <div className="sr" role="status">
         Найдено позиций: {rows.length}

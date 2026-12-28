@@ -81,7 +81,7 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
 function App() {
   const [order, setOrder] = useState<Order | null>(null)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<{ id: Scenario; approve: boolean } | null>(null)
   const [modal, setModal] = useState<'payer' | 'approve' | null>(null)
   const [page, setPage] = useState(location.hash)
   const [filters, setFilters] = useState(initial)
@@ -90,7 +90,7 @@ function App() {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setError(false)
+    setError(null)
     setPending(true)
     try {
       const result = await fetchOrder(id, approve, controller.signal)
@@ -101,7 +101,7 @@ function App() {
       }
     } catch {
       if (!controller.signal.aborted) {
-        setError(true)
+        setError({ id, approve })
         setModal(null)
       }
     } finally {
@@ -124,7 +124,13 @@ function App() {
   }, [])
   const invoices = page === '#invoices',
     list = page === '#orders'
-  const title = invoices ? 'Счета' : list ? 'Мои заявки' : 'Заявка №853933'
+  const title = invoices
+    ? 'Счета'
+    : list
+      ? 'Мои заявки'
+      : order
+        ? 'Заявка №' + order.number
+        : 'Заявка'
   useEffect(() => {
     document.title = title + ' · Снабли'
   }, [title])
@@ -163,8 +169,9 @@ function App() {
       <main className="wrap">
         {error && (
           <div className={s.error} role="alert">
-            Не удалось загрузить заявку. Проверьте соединение.
-            <button onClick={() => load(order?.scenario || 'matching')}>Повторить</button>
+            {error.approve ? 'Не удалось подтвердить предложение.' : 'Не удалось загрузить заявку.'}{' '}
+            Проверьте соединение.
+            <button onClick={() => load(error.id, error.approve)}>Повторить</button>
           </div>
         )}
         {!order && pending && (

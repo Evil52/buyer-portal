@@ -21,11 +21,11 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
         <strong>
           {n} из {o.totalCount} позиций
         </strong>
-        . Ещё{' '}
+        . Уточняем цену на{' '}
         <button className={s.inlineLink} onClick={onPending}>
-          одну позицию
-        </button>{' '}
-        уточняем у поставщика. Пока от вас ничего не требуется.
+          тройник DN160/110
+        </button>
+        . От вас пока ничего не требуется.
       </>,
     ],
     review: [
@@ -108,13 +108,11 @@ export function Invoice({ order: o }: { order: Order }) {
       <div className={s.total}>{money(o.totalKopecks)}</div>
       <p>
         {o.scenario === 'matching' ? (
-          <>
-            За {o.processedCount} позиций. Сумма может измениться после подбора последней позиции.
-          </>
+          <>В счёте {o.processedCount} позиций. Когда подберём тройник, сумма может измениться.</>
         ) : paid ? (
-          'За 9 позиций. В PDF указан статус на момент выставления счёта.'
+          <>За {o.processedCount} позиций. В PDF указан статус на момент выставления счёта.</>
         ) : (
-          'За 9 позиций. Тройник DN160/110 в счёт не входит.'
+          <>За {o.processedCount} позиций. Тройник DN160/110 в счёт не входит.</>
         )}
       </p>
       <div className={s.actions}>
