@@ -4,13 +4,13 @@ import s from './Summary.module.css'
 
 const steps = ['Принята', 'Подбор', 'Согласование', 'Сборка', 'Отгрузка']
 type Props = { order: Order; onApprove: () => void; onPending: () => void }
-export function Progress({ order: o, onApprove, onPending }: Props) {
+export function Progress({ order: o, onApprove, onPending }: Readonly<Props>) {
   const n = o.processedCount
   const pending = pendingLabel(o)
   const separate = pending && (
     <>
       {' '}
-      В отдельном подборе —{' '}
+      {o.scenario === 'matching' ? 'В подборе' : 'В отдельном подборе'} —{' '}
       <button
         className={s.inlineLink}
         onClick={onPending}
@@ -18,7 +18,7 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
       >
         {pending}
       </button>
-      .
+      {'.'}
     </>
   )
   const copy = {
@@ -36,22 +36,7 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
         <strong>
           {n} из {o.totalCount} позиций
         </strong>
-        .
-        {pending && (
-          <>
-            {' '}
-            В подборе —{' '}
-            <button
-              className={s.inlineLink}
-              onClick={onPending}
-              aria-label={'Показать в подборе: ' + pending}
-            >
-              {pending}
-            </button>
-            .
-          </>
-        )}{' '}
-        От вас пока ничего не требуется.
+        .{separate} От вас пока ничего не требуется.
       </>,
     ],
     review: ['Согласуйте предложение', <>Проверьте товары и сроки.{separate}</>],
@@ -92,18 +77,15 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
         {steps.map((label, i) => {
           const done = i < o.step || (i === o.step && ['approved', 'shipped'].includes(o.scenario))
           const current = i === o.step
-          const stage = done
-            ? 'Завершено'
-            : current
-              ? 'Сейчас'
-              : i === o.step + 1
-                ? 'Далее'
-                : 'Впереди'
+          let stage = i === o.step + 1 ? 'Далее' : 'Впереди'
+          if (current) stage = 'Сейчас'
+          if (done) stage = 'Завершено'
+          const activeClass = current ? s.current : ''
           return (
             <li
               key={label}
               aria-current={current ? 'step' : undefined}
-              className={done ? s.done : current ? s.current : ''}
+              className={done ? s.done : activeClass}
             >
               <span className={s.node}>{done ? <Check size={14} strokeWidth={3} /> : null}</span>
               <span className="sr">{stage}. </span>
@@ -117,7 +99,7 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
   )
 }
 
-export function Invoice({ order: o }: { order: Order }) {
+export function Invoice({ order: o }: Readonly<{ order: Order }>) {
   if (!o.invoice)
     return (
       <section className={s.noInvoice}>

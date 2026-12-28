@@ -12,7 +12,7 @@ type BrowseProps = {
   close: () => void
 }
 
-export function ItemDetails({ rows, itemId, select, shipped, paid, close }: BrowseProps) {
+export function ItemDetails({ rows, itemId, select, shipped, paid, close }: Readonly<BrowseProps>) {
   const index = rows.findIndex((item) => item.id === itemId)
   const p = rows[index]
   if (!p) return null
@@ -106,7 +106,7 @@ export function ItemDetails({ rows, itemId, select, shipped, paid, close }: Brow
   )
 }
 
-export function ShippingDetails({ order, close }: { order: Order; close: () => void }) {
+export function ShippingDetails({ order, close }: Readonly<{ order: Order; close: () => void }>) {
   const pending = order.items.filter((item) => item.status === 'pending')
   const paid = order.paymentStatus === 'paid'
   const allAfterPayment = order.shippingGroups?.every(

@@ -27,9 +27,12 @@ import dialog from './Dialog.module.css'
 
 const portalName = 'Кабинет покупателя'
 
-function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) => void }) {
+function Demo({
+  value,
+  onChange,
+}: Readonly<{ value: Scenario; onChange: (id: Scenario) => void }>) {
   const ref = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLFieldSetElement>(null)
   const firstFocus = useRef(0)
   function move(direction: number) {
     const buttons = menuRef.current?.querySelectorAll('button')
@@ -38,14 +41,9 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
       setOpen(true)
       return
     }
-    const current = Array.from(buttons).findIndex((b) => b === document.activeElement)
-    const target =
-      current < 0
-        ? direction > 0
-          ? 0
-          : buttons.length - 1
-        : (current + direction + buttons.length) % buttons.length
-    buttons[target].focus()
+    const current = Array.from<Element>(buttons).indexOf(document.activeElement ?? document.body)
+    const start = current < 0 && direction < 0 ? 0 : current
+    buttons[(start + direction + buttons.length) % buttons.length].focus()
   }
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -101,7 +99,7 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
         <ChevronDown size={16} />
       </button>
       {open && (
-        <div ref={menuRef} className={s.options} role="group" aria-label="Этап заявки">
+        <fieldset ref={menuRef} className={s.options} aria-label="Этап заявки">
           <p>Показать этап заявки</p>
           {(Object.keys(scenarios) as Scenario[]).map((id) => (
             <button
@@ -117,7 +115,7 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
               {value === id && <Check size={17} />}
             </button>
           ))}
-        </div>
+        </fieldset>
       )}
     </div>
   )
@@ -169,13 +167,9 @@ function App() {
   }, [])
   const invoices = page === '#invoices',
     list = page === '#orders'
-  const title = invoices
-    ? 'Счета'
-    : list
-      ? 'Мои заявки'
-      : order
-        ? 'Заявка №' + order.number
-        : 'Заявка'
+  let title = order ? 'Заявка №' + order.number : 'Заявка'
+  if (invoices) title = 'Счета'
+  if (list) title = 'Мои заявки'
   useEffect(() => {
     document.title = title + ' · ' + portalName
   }, [title])
@@ -222,11 +216,7 @@ function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="wrap">
-        {order && pending && (
-          <div className={s.updating} role="status">
-            Обновляем заявку…
-          </div>
-        )}
+        {order && pending && <output className={s.updating}>Обновляем заявку…</output>}
         {error && (
           <div className={s.error} role="alert">
             {error.approve ? 'Не удалось подтвердить предложение.' : 'Не удалось загрузить заявку.'}{' '}
@@ -234,11 +224,7 @@ function App() {
             <button onClick={() => load(error.id, error.approve)}>Повторить</button>
           </div>
         )}
-        {!order && pending && (
-          <div role="status" className={s.loading}>
-            Загружаем заявку…
-          </div>
-        )}
+        {!order && pending && <output className={s.loading}>Загружаем заявку…</output>}
         {order && (
           <>
             <div className={s.headline}>
@@ -250,7 +236,7 @@ function App() {
               </div>
               <Demo value={order.scenario} onChange={(id) => load(id)} />
             </div>
-            {list ? (
+            {list && (
               <a className={s.listRow} href="#order">
                 <h2>Заявка №{order.number}</h2>
                 <span>{scenarios[order.scenario]}</span>
@@ -259,7 +245,8 @@ function App() {
                 </strong>
                 <ChevronRight size={20} />
               </a>
-            ) : invoices ? (
+            )}
+            {invoices && (
               <div className={s.documents}>
                 <Invoice order={order} />
                 <a href="#order">
@@ -267,7 +254,8 @@ function App() {
                   <ChevronRight size={16} />
                 </a>
               </div>
-            ) : (
+            )}
+            {!list && !invoices && (
               <>
                 <div className={summary.grid} aria-busy={pending}>
                   <Progress

@@ -17,13 +17,13 @@ export function Dialog({
   onClose,
   wide,
   onKeyDown,
-}: {
+}: Readonly<{
   title: string
   children: ReactNode
   onClose: () => void
   wide?: boolean
   onKeyDown?: KeyboardEventHandler<HTMLDialogElement>
-}) {
+}>) {
   const heading = useId()
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
@@ -46,9 +46,7 @@ export function Dialog({
         event.preventDefault()
         onClose()
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
+      closedby="any"
     >
       <div className={s.dialogBody}>
         <header>
@@ -63,7 +61,7 @@ export function Dialog({
   )
 }
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: Readonly<{ value: string; label: string }>) {
   const [result, setResult] = useState('')
   useEffect(() => {
     if (!result) return
@@ -81,12 +79,12 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
   return (
     <button aria-label={label} title={label} className={s.copy} onClick={copy}>
       {result === 'Скопировано' ? <Check size={18} /> : <Copy size={18} />}
-      {result && <span role="status">{result}</span>}
+      {result && <output>{result}</output>}
     </button>
   )
 }
 
-export function Payer({ payer, close }: { payer: Order['payer']; close: () => void }) {
+export function Payer({ payer, close }: Readonly<{ payer: Order['payer']; close: () => void }>) {
   return (
     <Dialog title="Реквизиты покупателя" onClose={close}>
       <p className={s.modalSubtitle}>Покупатель и плательщик</p>

@@ -2,9 +2,6 @@
 .copy {
   display: flex;
   align-items: center;
-}
-.copy,
-.icon {
   position: relative;
   justify-content: center;
   width: 32px;
@@ -17,7 +14,7 @@
   background: #eaeaf4;
   color: var(--accent);
 }
-.copy span {
+.copy output {
   position: absolute;
   top: 110%;
   font-size: 12px;
@@ -122,6 +119,6 @@
   vertical-align: middle;
   margin-left: 4px;
 }
-.dialog dd .copy span {
+.dialog dd .copy output {
   right: 0;
 }

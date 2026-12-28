@@ -17,7 +17,7 @@ export type Filters = { status: Filter; query: string }
 export const initial: Filters = { status: 'all', query: '' }
 type Props = { order: Order; filters: Filters; onChange: (filters: Filters) => void }
 
-function Photo({ item: p }: { item: Item }) {
+function Photo({ item: p }: Readonly<{ item: Item }>) {
   const [failed, setFailed] = useState(false)
   return (
     <span className={s.photo}>
@@ -30,7 +30,11 @@ function Photo({ item: p }: { item: Item }) {
   )
 }
 
-function Shipping({ item, shipped, paid }: { item: Item; shipped: boolean; paid: boolean }) {
+function Shipping({
+  item,
+  shipped,
+  paid,
+}: Readonly<{ item: Item; shipped: boolean; paid: boolean }>) {
   if (item.status === 'pending') return <span className={s.muted}>Уточняем</span>
   if (shipped) return <span className={s.shipped}>Отгружено</span>
   if (!item.shippingEta) return <>Уточняем</>
@@ -39,7 +43,7 @@ function Shipping({ item, shipped, paid }: { item: Item; shipped: boolean; paid:
     <span className={s.eta}>
       <Truck size={17} />
       <span>
-        {interval.replace(/рабочи(х|й)/, 'раб.')}
+        {interval.replace(/рабочи[хй]/, 'раб.')}
         {from && <small>{from}</small>}
       </span>
     </span>
@@ -56,8 +60,8 @@ function matches(item: Item, filters: Filters) {
     .every((word) => haystack.includes(word))
 }
 
-export function Items({ order: o, filters, onChange }: Props) {
-  const [selected, select] = useState<number | 'shipping' | null>(null)
+export function Items({ order: o, filters, onChange }: Readonly<Props>) {
+  const [selected, setSelected] = useState<number | 'shipping' | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const rows = o.items.filter((item) => matches(item, filters))
   const options: [Filter, string, number][] = [
@@ -70,7 +74,7 @@ export function Items({ order: o, filters, onChange }: Props) {
     <section className={s.panel} aria-labelledby="items-title" id="items">
       <header className={s.header}>
         <h2 id="items-title">Состав заявки</h2>
-        <div className={s.filters} role="group" aria-label="Статус позиции">
+        <fieldset className={s.filters} aria-label="Статус позиции">
           {options.map(([id, text, count]) => (
             <button
               key={id}
@@ -80,12 +84,12 @@ export function Items({ order: o, filters, onChange }: Props) {
               {text} <span>{count}</span>
             </button>
           ))}
-        </div>
+        </fieldset>
         <div className={s.tools}>
           {o.shippingGroups && (
             <button
               className={s.schedule}
-              onClick={() => select('shipping')}
+              onClick={() => setSelected('shipping')}
               aria-haspopup="dialog"
               aria-label="Сроки отгрузки"
             >
@@ -119,9 +123,7 @@ export function Items({ order: o, filters, onChange }: Props) {
           </div>
         </div>
       </header>
-      <div className="sr" role="status">
-        Найдено позиций: {rows.length}
-      </div>
+      <output className="sr">Найдено позиций: {rows.length}</output>
       {rows.length > 0 ? (
         <table aria-label="Позиции заявки" className={s.table}>
           <thead>
@@ -143,7 +145,7 @@ export function Items({ order: o, filters, onChange }: Props) {
           </thead>
           <tbody>
             {rows.map((p) => (
-              <tr key={p.id} onClick={() => select(p.id)}>
+              <tr key={p.id} onClick={() => setSelected(p.id)}>
                 <td>{p.id}</td>
                 <td>
                   <div className={s.product}>
@@ -154,7 +156,7 @@ export function Items({ order: o, filters, onChange }: Props) {
                         className={s.name}
                         onClick={(e) => {
                           e.stopPropagation()
-                          select(p.id)
+                          setSelected(p.id)
                         }}
                       >
                         {p.supplierName || p.clientName}
@@ -209,15 +211,15 @@ export function Items({ order: o, filters, onChange }: Props) {
           <strong>{money(o.totalKopecks)}</strong>
         </footer>
       )}
-      {selected === 'shipping' && <ShippingDetails order={o} close={() => select(null)} />}
+      {selected === 'shipping' && <ShippingDetails order={o} close={() => setSelected(null)} />}
       {typeof selected === 'number' && (
         <ItemDetails
           rows={rows}
           itemId={selected}
-          select={select}
+          select={setSelected}
           shipped={shipped}
           paid={o.paymentStatus === 'paid'}
-          close={() => select(null)}
+          close={() => setSelected(null)}
         />
       )}
     </section>

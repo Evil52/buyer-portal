@@ -128,6 +128,8 @@
   border-color: #b4a2ff;
 }
 .options {
+  margin: 0;
+  min-inline-size: 0;
   position: absolute;
   top: calc(100% + 9px);
   right: 0;
@@ -164,6 +166,8 @@
   font-weight: 550;
 }
 .listRow {
+  padding: 28px;
+  gap: 25px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -176,10 +180,7 @@
   color: var(--muted);
   margin: 24px 0 35px;
 }
-.listRow {
-  padding: 28px;
-  gap: 25px;
-}
+
 .listRow:hover {
   border-color: var(--purple);
 }
@@ -196,6 +197,9 @@
   color: var(--accent);
   margin-top: 20px;
   gap: 4px;
+}
+.loading {
+  display: block;
 }
 .error,
 .loading {
