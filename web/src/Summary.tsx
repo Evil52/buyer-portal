@@ -1,55 +1,77 @@
 import { Check, Download, Eye, FileClock } from 'lucide-react'
-import { money, type Order } from './model'
-import s from './App.module.css'
+import { money, positions, pendingLabel, previewUrl, type Order } from './model'
+import s from './Summary.module.css'
 
 const steps = ['Принята', 'Подбор', 'Согласование', 'Сборка', 'Отгрузка']
 type Props = { order: Order; onApprove: () => void; onPending: () => void }
 export function Progress({ order: o, onApprove, onPending }: Props) {
   const n = o.processedCount
+  const pending = pendingLabel(o)
+  const separate = pending && (
+    <>
+      {' '}
+      В отдельном подборе —{' '}
+      <button
+        className={s.inlineLink}
+        onClick={onPending}
+        aria-label={'Показать в подборе: ' + pending}
+      >
+        {pending}
+      </button>
+      .
+    </>
+  )
   const copy = {
     received: [
       'Заявка принята',
       <>
-        Получили список из {o.totalCount} позиций. Проверим наличие у поставщиков. От вас пока
-        ничего не требуется.
+        Позиций в заявке — {o.totalCount}. Проверим наличие у поставщиков. От вас пока ничего не
+        требуется.
       </>,
     ],
     matching: [
-      'Подбираем товары',
+      pending ? 'Подбираем товары' : 'Товары подобраны',
       <>
         Подобрали{' '}
         <strong>
           {n} из {o.totalCount} позиций
         </strong>
-        . Уточняем цену на{' '}
-        <button className={s.inlineLink} onClick={onPending}>
-          тройник DN160/110
-        </button>
-        . От вас пока ничего не требуется.
+        .
+        {pending && (
+          <>
+            {' '}
+            В подборе —{' '}
+            <button
+              className={s.inlineLink}
+              onClick={onPending}
+              aria-label={'Показать в подборе: ' + pending}
+            >
+              {pending}
+            </button>
+            .
+          </>
+        )}{' '}
+        От вас пока ничего не требуется.
       </>,
     ],
-    review: [
-      'Согласуйте предложение',
-      <>Проверьте товары и сроки. Тройник DN160/110 подберём отдельно.</>,
-    ],
+    review: ['Согласуйте предложение', <>Проверьте товары и сроки.{separate}</>],
     approved: [
       'Предложение согласовано',
       <>
-        Вы подтвердили {n} позиций. После оплаты начнём сборку. Учебный счёт оплачивать не нужно.
+        Вы подтвердили {positions(n, true)}. После оплаты начнём сборку. Учебный счёт оплачивать не
+        нужно.
       </>,
     ],
     packing: [
       'Собираем заказ',
       <>
-        Оплата получена. Готовим {n} позиций к отгрузке. Тройник DN160/110 подбираем отдельно. От
-        вас ничего не требуется.
+        Оплата получена. Готовим {positions(n, true)} к отгрузке.{separate}
       </>,
     ],
     shipped: [
       'Заказ отгружен',
       <>
-        Отгрузили все {n} согласованных позиций. Предложение по тройнику DN160/110 подготовим
-        отдельно.
+        Отгрузили {positions(n, true)} по согласованному предложению.{separate}
       </>,
     ],
   } as const
@@ -62,7 +84,7 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
         <p>{description}</p>
         {o.scenario === 'review' && (
           <button className={s.agree} onClick={onApprove}>
-            Согласовать {n} позиций
+            Согласовать {positions(n, true)}
           </button>
         )}
       </div>
@@ -113,13 +135,13 @@ export function Invoice({ order: o }: { order: Order }) {
       </div>
       <div className={s.total}>{money(o.totalKopecks)}</div>
       <p>
-        {o.scenario === 'matching' ? (
-          <>В счёте {o.processedCount} позиций. Когда подберём тройник, сумма может измениться.</>
-        ) : paid ? (
-          <>За {o.processedCount} позиций. В PDF указан статус на момент выставления счёта.</>
-        ) : (
-          <>За {o.processedCount} позиций. Тройник DN160/110 в счёт не входит.</>
-        )}
+        В счёте {positions(o.processedCount)}.
+        {paid && ' В PDF указан статус на момент выставления счёта.'}
+        {!paid &&
+          pendingLabel(o) &&
+          (o.scenario === 'matching'
+            ? ' После подбора остальных товаров сумма может измениться.'
+            : ' Товары в подборе в него не входят.')}
       </p>
       <div className={s.actions}>
         <a className={s.primary} href={o.invoice.url} download>
@@ -128,7 +150,7 @@ export function Invoice({ order: o }: { order: Order }) {
         </a>
         <a
           className={s.preview}
-          href={o.invoice.url + '?preview=1'}
+          href={previewUrl(o.invoice.url)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Открыть счёт в новой вкладке"

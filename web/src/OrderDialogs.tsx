@@ -1,18 +1,22 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Clock3, Truck } from 'lucide-react'
 import { Dialog } from './Dialog'
-import { money, positions, type Item, type Order } from './model'
+import { money, positions, shippingTime, type Item, type Order } from './model'
 import s from './OrderDialogs.module.css'
 
 type BrowseProps = {
   rows: Item[]
-  index: number
-  select: (index: number) => void
+  itemId: number
+  paid: boolean
+  select: (id: number) => void
   shipped: boolean
   close: () => void
 }
 
-export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps) {
+export function ItemDetails({ rows, itemId, select, shipped, paid, close }: BrowseProps) {
+  const index = rows.findIndex((item) => item.id === itemId)
   const p = rows[index]
+  if (!p) return null
+  const time = shippingTime(p.shippingEta, paid)
   const prev = index > 0
   const next = index + 1 < rows.length
   return (
@@ -22,8 +26,8 @@ export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps
       onClose={close}
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-        if (event.key === 'ArrowLeft' && prev) select(index - 1)
-        if (event.key === 'ArrowRight' && next) select(index + 1)
+        if (event.key === 'ArrowLeft' && prev) select(rows[index - 1].id)
+        if (event.key === 'ArrowRight' && next) select(rows[index + 1].id)
       }}
     >
       <div aria-live="polite" aria-atomic="true">
@@ -65,17 +69,13 @@ export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps
             </div>
             <div className={s.lead}>
               <Truck size={18} />
-              {shipped
-                ? 'Отгружено'
-                : p.shippingEta
-                  ? 'Отгрузка через ' + p.shippingEta.replace('-', '–')
-                  : 'Срок отгрузки уточняется'}
+              {shipped ? 'Отгружено' : time.description}
             </div>
           </>
         ) : (
           <p className={s.unquoted}>
-            Вы запросили {p.quantity} {p.unit} Цена и срок отгрузки пока неизвестны. В сумму эта
-            позиция не входит.
+            Вы запросили {p.quantity} {p.unit.endsWith('.') ? p.unit : p.unit + '.'} Цена и срок
+            отгрузки пока неизвестны. В сумму эта позиция не входит.
           </p>
         )}
       </div>
@@ -84,7 +84,7 @@ export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps
           <button
             aria-label="Предыдущая позиция"
             disabled={!prev}
-            onClick={() => select(index - 1)}
+            onClick={() => select(rows[index - 1].id)}
           >
             <ChevronLeft size={17} />
             Назад
@@ -92,7 +92,11 @@ export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps
           <span>
             {index + 1} из {rows.length}
           </span>
-          <button aria-label="Следующая позиция" disabled={!next} onClick={() => select(index + 1)}>
+          <button
+            aria-label="Следующая позиция"
+            disabled={!next}
+            onClick={() => select(rows[index + 1].id)}
+          >
             Далее
             <ChevronRight size={17} />
           </button>
@@ -104,8 +108,14 @@ export function ItemDetails({ rows, index, select, shipped, close }: BrowseProps
 
 export function ShippingDetails({ order, close }: { order: Order; close: () => void }) {
   const pending = order.items.filter((item) => item.status === 'pending')
+  const paid = order.paymentStatus === 'paid'
+  const allAfterPayment = order.shippingGroups?.every(
+    (g) => !g.shippingEta || shippingTime(g.shippingEta, paid).from,
+  )
   const groups = (order.shippingGroups ?? []).map((group) => ({
-    title: group.shippingEta?.replace(' после оплаты', '').replace('-', '–') || 'Срок уточняется',
+    title:
+      shippingTime(group.shippingEta, paid).interval +
+      (allAfterPayment ? '' : ' ' + shippingTime(group.shippingEta, paid).from),
     items: order.items.filter((p) => group.itemIds.includes(p.id)),
     total: money(group.totalKopecks),
     pending: false,
@@ -114,7 +124,13 @@ export function ShippingDetails({ order, close }: { order: Order; close: () => v
     groups.push({ title: 'В подборе', items: pending, total: 'Цена уточняется', pending: true })
   return (
     <Dialog wide title="Сроки отгрузки" onClose={close}>
-      <p className={s.hint}>Срок отсчитывается после оплаты счёта.</p>
+      {allAfterPayment && (
+        <p className={s.hint}>
+          {paid
+            ? 'Счёт оплачен. Срок считаем с момента оплаты.'
+            : 'Срок отсчитывается после оплаты счёта.'}
+        </p>
+      )}
       <div className={s.scale} aria-hidden="true">
         {groups.map((g) => (
           <div key={g.title} data-pending={g.pending}>

@@ -9,23 +9,58 @@ import {
   Info,
   SlidersHorizontal,
 } from 'lucide-react'
-import { fetchOrder, money, scenarios, type Scenario, type Order } from './model'
+import {
+  fetchOrder,
+  money,
+  positions,
+  pendingLabel,
+  scenarios,
+  type Scenario,
+  type Order,
+} from './model'
 import { Progress, Invoice } from './Summary'
 import { Items, initial } from './Items'
 import { CopyButton, Dialog, Payer } from './Dialog'
 import s from './App.module.css'
+import summary from './Summary.module.css'
+import dialog from './Dialog.module.css'
 
 const portalName = 'Кабинет покупателя'
 
 function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) => void }) {
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const firstFocus = useRef(0)
+  function move(direction: number) {
+    const buttons = menuRef.current?.querySelectorAll('button')
+    if (!buttons?.length) {
+      firstFocus.current = direction > 0 ? 0 : -1
+      setOpen(true)
+      return
+    }
+    const current = Array.from(buttons).findIndex((b) => b === document.activeElement)
+    const target =
+      current < 0
+        ? direction > 0
+          ? 0
+          : buttons.length - 1
+        : (current + direction + buttons.length) % buttons.length
+    buttons[target].focus()
+  }
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
+    const buttons = menuRef.current?.querySelectorAll('button')
+    if (buttons) buttons[firstFocus.current < 0 ? buttons.length - 1 : 0]?.focus()
+    firstFocus.current = 0
     function outside(e: PointerEvent) {
       if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
     function escape(e: KeyboardEvent) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        move(e.key === 'ArrowDown' ? 1 : -1)
+      }
       if (e.key === 'Escape') {
         setOpen(false)
         ref.current?.querySelector('button')?.focus()
@@ -49,6 +84,13 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
       <button
         className={s.toggle}
         aria-expanded={open}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.stopPropagation()
+            e.preventDefault()
+            move(e.key === 'ArrowDown' ? 1 : -1)
+          }
+        }}
         onClick={() => setOpen(!open)}
         aria-label="Демо-режим"
       >
@@ -59,7 +101,7 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
         <ChevronDown size={16} />
       </button>
       {open && (
-        <div className={s.options}>
+        <div ref={menuRef} className={s.options} role="group" aria-label="Этап заявки">
           <p>Показать этап заявки</p>
           {(Object.keys(scenarios) as Scenario[]).map((id) => (
             <button
@@ -67,6 +109,7 @@ function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) =
               aria-pressed={value === id}
               onClick={() => {
                 setOpen(false)
+                ref.current?.querySelector('button')?.focus()
                 onChange(id)
               }}
             >
@@ -138,6 +181,16 @@ function App() {
   }, [title])
   return (
     <>
+      <a
+        className={s.skip}
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
+      >
+        К содержимому
+      </a>
       <header className={s.top}>
         <div className={'wrap ' + s.bar}>
           <a className={s.brand} href="#order">
@@ -145,7 +198,7 @@ function App() {
             {portalName}
           </a>
           <nav>
-            <a href="#orders" aria-current={!invoices ? 'page' : undefined}>
+            <a href="#orders" data-active={!invoices} aria-current={list ? 'page' : undefined}>
               <ClipboardList />
               Мои заявки
             </a>
@@ -168,7 +221,12 @@ function App() {
           )}
         </div>
       </header>
-      <main className="wrap">
+      <main id="main" tabIndex={-1} className="wrap">
+        {order && pending && (
+          <div className={s.updating} role="status">
+            Обновляем заявку…
+          </div>
+        )}
         {error && (
           <div className={s.error} role="alert">
             {error.approve ? 'Не удалось подтвердить предложение.' : 'Не удалось загрузить заявку.'}{' '}
@@ -196,7 +254,9 @@ function App() {
               <a className={s.listRow} href="#order">
                 <h2>Заявка №{order.number}</h2>
                 <span>{scenarios[order.scenario]}</span>
-                <strong>{money(order.totalKopecks)}</strong>
+                <strong>
+                  {order.totalKopecks === null ? 'Цена уточняется' : money(order.totalKopecks)}
+                </strong>
                 <ChevronRight size={20} />
               </a>
             ) : invoices ? (
@@ -209,7 +269,7 @@ function App() {
               </div>
             ) : (
               <>
-                <div className={s.grid} aria-busy={pending}>
+                <div className={summary.grid} aria-busy={pending}>
                   <Progress
                     order={order}
                     onApprove={() => setModal('approve')}
@@ -231,22 +291,22 @@ function App() {
             {modal === 'approve' && (
               <Dialog title="Согласовать предложение?" onClose={() => setModal(null)}>
                 <p>
-                  В заказ войдут {order.processedCount} позиций на {money(order.totalKopecks)}.
-                  Тройник DN160/110 пока останется в подборе.
+                  Состав заказа — {positions(order.processedCount)} на {money(order.totalKopecks)}.
+                  {pendingLabel(order) && ' В подборе — ' + pendingLabel(order) + '.'}
                 </p>
-                <p className={s.notice}>
+                <p className={dialog.notice}>
                   Это демонстрация. Подтверждение не создаст реальный заказ.
                 </p>
-                <div className={s.actions}>
-                  <button className={s.cancel} onClick={() => setModal(null)}>
+                <div className={summary.actions + ' ' + dialog.dialogActions}>
+                  <button className={summary.cancel} onClick={() => setModal(null)}>
                     Назад
                   </button>
                   <button
-                    className={s.primary}
+                    className={summary.primary}
                     disabled={pending}
                     onClick={() => load('review', true)}
                   >
-                    Подтвердить
+                    {pending ? 'Подтверждаем…' : 'Подтвердить'}
                   </button>
                 </div>
               </Dialog>

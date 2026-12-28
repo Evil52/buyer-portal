@@ -1,11 +1,29 @@
-import { expect, test } from '@playwright/test'
+import { expect, test as base } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+
+const test = base.extend<{ browserErrors: void }>({
+  browserErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text())
+      })
+      page.on('response', (response) => {
+        if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+      })
+      await use()
+      expect(errors).toEqual([])
+    },
+    { auto: true },
+  ],
+})
 
 test('keeps the portal name in the header and tab across sections', async ({ page }) => {
   const response = await page.goto('/')
   const name = 'Кабинет покупателя'
   const orderTitle = 'Заявка №853933 · ' + name
-  expect(await response?.text()).toContain('<title>' + orderTitle + '</title>')
+  expect(await response?.text()).toContain('<title>' + name + '</title>')
   const home = page.getByRole('link', { name, exact: true })
   await expect(home).toBeVisible()
   await expect(page).toHaveTitle(orderTitle)
@@ -31,7 +49,7 @@ test('payer details, six scenarios and approval without payment', async ({ page 
   await page.getByRole('button', { name: /Реквизиты покупателя/ }).click()
   await expect(page.getByRole('dialog')).toContainText('buyer@example.com')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button',{name:/Реквизиты покупателя/})).toBeFocused()
+  await expect(page.getByRole('button', { name: /Реквизиты покупателя/ })).toBeFocused()
   const demo = async (label: string) => {
     await page.getByRole('button', { name: /Демо-режим/ }).click()
     await page.getByRole('button', { name: label, exact: true }).click()
@@ -128,7 +146,25 @@ for (const width of [320, 1280]) {
 test('keeps the column names visible while reading the last lines', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
-  const last = page.getByRole('button', { name: 'Тройник DN160/110 45°' })
+  const last = page.getByRole('button', { name: 'Тройник DN160/110 45°', exact: true })
   await last.scrollIntoViewIfNeeded()
   await expect(page.getByRole('columnheader', { name: 'Сумма' })).toBeInViewport()
+})
+
+test('keyboard shortcut, scenario menu and search retain focus', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('table').waitFor()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  const demo = page.getByRole('button', { name: 'Демо-режим' })
+  await demo.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('button', { name: 'Заявка принята' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(demo).toBeFocused()
+  const search = page.getByRole('searchbox')
+  await search.fill('клапан')
+  await page.getByRole('button', { name: 'Очистить поиск' }).click()
+  await expect(search).toBeFocused()
 })

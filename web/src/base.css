@@ -59,7 +59,7 @@ a {
 }
 button:disabled {
   opacity: 0.6;
-  cursor: progress;
+  cursor: not-allowed;
 }
 button:focus-visible,
 a:focus-visible,
@@ -135,4 +135,17 @@ h3 {
     animation: none !important;
     transition: none !important;
   }
+}
+.failure {
+  padding: 10vh 0;
+  text-align: center;
+}
+.failure p {
+  margin: 16px;
+}
+.failure button {
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: var(--purple);
+  color: white;
 }

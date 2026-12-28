@@ -6,3 +6,7 @@ web/dist
 web/test-results
 web/playwright-report
 *.env
+
+web/coverage/
+reports/
+.scannerwork/

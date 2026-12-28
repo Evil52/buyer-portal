@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ChevronRight,
   Clock3,
@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import { ItemDetails, ShippingDetails } from './OrderDialogs'
-import { money, type Item, type Order } from './model'
+import { money, positions, shippingTime, type Item, type Order } from './model'
 import s from './Items.module.css'
 
 export type Filter = 'all' | Item['status']
@@ -17,11 +17,12 @@ export type Filters = { status: Filter; query: string }
 export const initial: Filters = { status: 'all', query: '' }
 type Props = { order: Order; filters: Filters; onChange: (filters: Filters) => void }
 
-function photo(p: Item) {
+function Photo({ item: p }: { item: Item }) {
+  const [failed, setFailed] = useState(false)
   return (
     <span className={s.photo}>
-      {p.status === 'matched' ? (
-        <img src={'/images/' + p.id + '.webp'} alt="" />
+      {p.status === 'matched' && !failed ? (
+        <img onError={() => setFailed(true)} src={'/images/' + p.id + '.webp'} alt="" />
       ) : (
         <PackageSearch size={24} />
       )}
@@ -29,20 +30,17 @@ function photo(p: Item) {
   )
 }
 
-function Shipping({ item, shipped }: { item: Item; shipped: boolean }) {
+function Shipping({ item, shipped, paid }: { item: Item; shipped: boolean; paid: boolean }) {
   if (item.status === 'pending') return <span className={s.muted}>Уточняем</span>
   if (shipped) return <span className={s.shipped}>Отгружено</span>
   if (!item.shippingEta) return <>Уточняем</>
-  const interval = item.shippingEta
-    .replace(' после оплаты', '')
-    .replace('-', '–')
-    .replace(/рабочи(х|й)/, 'раб.')
+  const { interval, from } = shippingTime(item.shippingEta, paid)
   return (
     <span className={s.eta}>
       <Truck size={17} />
       <span>
-        {interval}
-        <small>после оплаты</small>
+        {interval.replace(/рабочи(х|й)/, 'раб.')}
+        {from && <small>{from}</small>}
       </span>
     </span>
   )
@@ -60,6 +58,7 @@ function matches(item: Item, filters: Filters) {
 
 export function Items({ order: o, filters, onChange }: Props) {
   const [selected, select] = useState<number | 'shipping' | null>(null)
+  const input = useRef<HTMLInputElement>(null)
   const rows = o.items.filter((item) => matches(item, filters))
   const options: [Filter, string, number][] = [
     ['all', 'Все', o.totalCount],
@@ -99,6 +98,7 @@ export function Items({ order: o, filters, onChange }: Props) {
           <div className={s.search}>
             <Search size={18} />
             <input
+              ref={input}
               type="search"
               aria-label="Поиск по названию или артикулу"
               placeholder="Поиск по товарам"
@@ -108,7 +108,10 @@ export function Items({ order: o, filters, onChange }: Props) {
             {filters.query && (
               <button
                 aria-label="Очистить поиск"
-                onClick={() => onChange({ ...filters, query: '' })}
+                onClick={() => {
+                  onChange({ ...filters, query: '' })
+                  input.current?.focus()
+                }}
               >
                 <X size={17} />
               </button>
@@ -139,19 +142,19 @@ export function Items({ order: o, filters, onChange }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((p, index) => (
-              <tr key={p.id} onClick={() => select(index)}>
+            {rows.map((p) => (
+              <tr key={p.id} onClick={() => select(p.id)}>
                 <td>{p.id}</td>
                 <td>
                   <div className={s.product}>
-                    {photo(p)}
+                    <Photo item={p} />
                     <div>
                       <button
                         aria-haspopup="dialog"
                         className={s.name}
                         onClick={(e) => {
                           e.stopPropagation()
-                          select(index)
+                          select(p.id)
                         }}
                       >
                         {p.supplierName || p.clientName}
@@ -184,7 +187,7 @@ export function Items({ order: o, filters, onChange }: Props) {
                 </td>
                 <td>
                   <small>Отгрузка</small>
-                  <Shipping item={p} shipped={shipped} />
+                  <Shipping item={p} shipped={shipped} paid={o.paymentStatus === 'paid'} />
                 </td>
                 <td>
                   <ChevronRight size={18} />
@@ -202,7 +205,7 @@ export function Items({ order: o, filters, onChange }: Props) {
       )}
       {o.totalKopecks !== null && (
         <footer className={s.summary}>
-          <span>Итого по счёту за {o.processedCount} позиций</span>
+          <span>Итого по счёту за {positions(o.processedCount, true)}</span>
           <strong>{money(o.totalKopecks)}</strong>
         </footer>
       )}
@@ -210,9 +213,10 @@ export function Items({ order: o, filters, onChange }: Props) {
       {typeof selected === 'number' && (
         <ItemDetails
           rows={rows}
-          index={selected}
+          itemId={selected}
           select={select}
           shipped={shipped}
+          paid={o.paymentStatus === 'paid'}
           close={() => select(null)}
         />
       )}

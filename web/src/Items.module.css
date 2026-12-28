@@ -38,7 +38,7 @@
 .filters button span {
   font-size: 13px;
   font-weight: 530;
-  color: #747d92;
+  color: var(--muted);
 }
 .filters button:hover {
   background: #f6f7fb;
@@ -84,7 +84,7 @@
   height: 40px;
   padding: 0 12px;
   gap: 9px;
-  color: #858ca0;
+  color: var(--muted);
   border: 1px solid #dfe1e9;
   border-radius: 10px;
   margin-left: auto;
@@ -98,7 +98,7 @@
   font-size: 14px;
 }
 .search input::placeholder {
-  color: #787f92;
+  color: var(--muted);
 }
 .search input::-webkit-search-cancel-button {
   appearance: none;
@@ -160,7 +160,7 @@
   width: 55px;
   padding-left: 28px;
   padding-right: 10px;
-  color: #7b8296;
+  color: var(--muted);
   font-size: 13px;
 }
 .table :is(td, th):nth-child(2) {
@@ -184,7 +184,7 @@
 }
 .table :is(td, th):last-child {
   width: 47px;
-  color: #8f95a7;
+  color: var(--muted);
   padding-right: 25px;
   padding-left: 4px;
 }
@@ -205,7 +205,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: #85819f;
+  color: var(--muted);
 }
 .photo img {
   width: 80%;
@@ -232,7 +232,7 @@
 }
 .request svg {
   margin-top: 2px;
-  color: #8a91a3;
+  color: var(--muted);
 }
 .pending {
   color: #986005;
@@ -247,7 +247,7 @@
 }
 .eta svg {
   margin-top: 1px;
-  color: #70798f;
+  color: var(--muted);
 }
 .eta small {
   display: block;
@@ -284,24 +284,19 @@
   padding: 56px 10px;
 }
 .empty svg {
-  color: #8981b4;
+  color: var(--muted);
 }
 .empty button {
   color: var(--accent);
   font-weight: 560;
 }
 @media (max-width: 1160px) {
-  .search {
-    width: 205px;
-  }
   .tools {
     gap: 9px;
   }
   .schedule > span > span {
     display: none;
   }
-}
-@media (max-width: 1110px) {
   .header {
     gap: 20px;
     padding: 20px 22px;
@@ -350,8 +345,7 @@
   .search input {
     font-size: 13px;
   }
-}
-@media (max-width: 1000px) {
+
   .filters button {
     font-size: 13px;
     padding: 8px 10px;
@@ -396,7 +390,7 @@
     height: 44px;
   }
 }
-@media (max-width: 915px) {
+@media (max-width: 960px) {
   .tools {
     width: 100%;
     justify-content: flex-end;
@@ -522,7 +516,7 @@
     display: none;
   }
 }
-@media (max-width: 590px) {
+@media (max-width: 595px) {
   .tools {
     display: contents;
   }
@@ -569,7 +563,7 @@
     padding-inline: 16px;
   }
 }
-@media (max-width: 379px) {
+@media (max-width: 360px) {
   .schedule > span > span {
     display: none;
   }
@@ -597,7 +591,7 @@
     font-size: 12px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 360px) {
   .filters button {
     font-size: 11px;
     padding: 7px 5px;

@@ -4,6 +4,7 @@ import { render, screen, cleanup, within, fireEvent } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import data from '../../materials/order.json'
 import App from './App'
+import { ErrorBoundary } from './ErrorBoundary'
 
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function () {
@@ -129,4 +130,41 @@ it('separates approval and payment with one priced item', async () => {
   await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
   expect(await screen.findByText('Предложение согласовано')).toBeVisible()
   expect(screen.getByText('Не оплачен')).toBeVisible()
+})
+
+it('supports keyboard navigation without confusing an order with the list', async () => {
+  const user = userEvent.setup()
+  await start()
+  await user.click(screen.getByText('К содержимому'))
+  expect(screen.getByRole('main')).toHaveFocus()
+  const menu = screen.getByRole('button', { name: 'Демо-режим' })
+  menu.focus()
+  await user.keyboard('{ArrowUp}')
+  expect(screen.getByRole('button', { name: 'Заказ отгружен' })).toHaveFocus()
+  await user.keyboard('{ArrowDown}')
+  expect(screen.getByRole('button', { name: 'Заявка принята' })).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(menu).toHaveFocus()
+  const orders = screen.getByRole('link', { name: 'Мои заявки' })
+  expect(orders).not.toHaveAttribute('aria-current')
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  await user.click(orders)
+  await screen.findByRole('heading', { name: 'Мои заявки' })
+  expect(orders).toHaveAttribute('aria-current', 'page')
+  await user.click(screen.getByRole('link', { name: 'Счета' }))
+  await screen.findByRole('heading', { name: 'Счета' })
+})
+
+it('offers a restart if rendering fails', () => {
+  const broken = () => {
+    throw new Error('test')
+  }
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const Broken = broken
+  render(
+    <ErrorBoundary>
+      <Broken />
+    </ErrorBoundary>,
+  )
+  expect(screen.getByRole('alert')).toHaveTextContent('Обновить страницу')
 })

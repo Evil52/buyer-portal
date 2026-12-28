@@ -1,0 +1,127 @@
+.icon,
+.copy {
+  display: flex;
+  align-items: center;
+}
+.copy,
+.icon {
+  position: relative;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.copy:hover,
+.icon:hover {
+  background: #eaeaf4;
+  color: var(--accent);
+}
+.copy span {
+  position: absolute;
+  top: 110%;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: white;
+  z-index: 2;
+  border-radius: 6px;
+}
+.dialog {
+  color: inherit;
+  border: 0;
+  padding: 0;
+  border-radius: 20px;
+  width: min(470px, calc(100% - 32px));
+  box-shadow: 0 18px 70px #17142a38;
+  max-height: 90dvh;
+}
+.dialog[data-wide] {
+  width: min(580px, calc(100% - 24px));
+}
+.dialog::backdrop {
+  background: #15172c66;
+  backdrop-filter: blur(3px);
+}
+.dialogBody {
+  padding: 25px 27px 28px;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.dialog p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.dialog h3 {
+  line-height: 1.45;
+}
+.dialog .notice {
+  font-size: 13px;
+  border-radius: 10px;
+  background: var(--soft);
+  padding: 13px 15px;
+  margin-top: 18px;
+}
+.dialog .dialogActions {
+  margin-top: 20px;
+}
+.modalSubtitle {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.dialog dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 15px 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin: 18px 0;
+}
+.dialog dt {
+  color: var(--muted);
+}
+.dialog dd {
+  text-align: right;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 750px) {
+  .copy {
+    width: 26px;
+  }
+  .copy svg {
+    width: 15px;
+  }
+}
+@media (max-width: 595px) {
+  .dialogBody {
+    padding: 18px;
+  }
+  .dialog dl {
+    font-size: 13px;
+    gap: 14px 10px;
+  }
+  .dialog .dialogActions button:first-child {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .copy {
+    width: 20px;
+  }
+}
+.dialog dd .copy {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.dialog dd .copy span {
+  right: 0;
+}

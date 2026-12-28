@@ -1,4 +1,5 @@
 import {
+  useId,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -8,7 +9,7 @@ import {
 } from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import type { Order } from './model'
-import s from './App.module.css'
+import s from './Dialog.module.css'
 
 export function Dialog({
   title,
@@ -23,27 +24,35 @@ export function Dialog({
   wide?: boolean
   onKeyDown?: KeyboardEventHandler<HTMLDialogElement>
 }) {
+  const heading = useId()
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
+    const opener = document.activeElement
     const dialog = ref.current!
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
-      aria-labelledby="modal-heading"
+      aria-labelledby={heading}
       ref={ref}
       className={s.dialog}
       data-wide={wide}
       onKeyDown={onKeyDown}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div className={s.dialogBody}>
         <header>
-          <h2 id="modal-heading">{title}</h2>
+          <h2 id={heading}>{title}</h2>
           <button className={s.icon} onClick={onClose} aria-label="Закрыть">
             <X />
           </button>
@@ -84,9 +93,15 @@ export function Payer({ payer, close }: { payer: Order['payer']; close: () => vo
       <h3>{payer.name}</h3>
       <dl>
         <dt>ИНН</dt>
-        <dd>{payer.inn}</dd>
+        <dd>
+          {payer.inn}
+          <CopyButton value={payer.inn} label="Скопировать ИНН" />
+        </dd>
         <dt>КПП</dt>
-        <dd>{payer.kpp}</dd>
+        <dd>
+          {payer.kpp}
+          <CopyButton value={payer.kpp} label="Скопировать КПП" />
+        </dd>
         <dt>Адрес</dt>
         <dd>{payer.address}</dd>
         <dt>Эл. почта</dt>

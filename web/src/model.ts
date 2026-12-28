@@ -56,7 +56,7 @@ export async function fetchOrder(
   approve = false,
   signal?: AbortSignal,
 ): Promise<Order> {
-  const path = '/api/orders/853933' + (approve ? '/approve' : '')
+  const path = '/api/orders/current' + (approve ? '/approve' : '')
   const res = await fetch(path + '?scenario=' + scenario, {
     method: approve ? 'POST' : 'GET',
     signal,
@@ -66,7 +66,30 @@ export async function fetchOrder(
 }
 
 const countForms = new Intl.PluralRules('ru')
-export function positions(n: number) {
+export function positions(n: number, accusative = false) {
   const form = countForms.select(n)
-  return n + ' ' + (form === 'one' ? 'позиция' : form === 'few' ? 'позиции' : 'позиций')
+  if (form === 'one') return n + (accusative ? ' позицию' : ' позиция')
+  return n + (form === 'few' ? ' позиции' : ' позиций')
+}
+
+export function pendingLabel(order: Order) {
+  const pending = order.items.filter((item) => item.status === 'pending')
+  if (!pending.length) return ''
+  if (pending.length === 1) return pending[0].clientName
+  return positions(pending.length)
+}
+
+export function shippingTime(eta: string | null, paid: boolean) {
+  if (!eta)
+    return { interval: 'Срок уточняется', from: '', description: 'Срок отгрузки уточняется' }
+  const match = /^(\d+)(?:[-–](\d+))? (рабоч(?:ий день|их дня|их дней)) после оплаты$/.exec(eta)
+  if (!match) return { interval: eta, from: '', description: eta }
+  const interval = match[1] + (match[2] ? '–' + match[2] : '') + ' ' + match[3]
+  const from = paid ? 'с момента оплаты' : 'после оплаты'
+  return { interval, from, description: 'Отгрузка через ' + interval + ' ' + from }
+}
+export function previewUrl(url: string) {
+  const preview = new URL(url, location.origin)
+  preview.searchParams.set('preview', '1')
+  return preview.pathname + preview.search
 }
