@@ -282,7 +282,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.3;
-  color: #71718a;
+  color: #61617c;
   letter-spacing: -0.015em;
 }
 .steps li::before {
@@ -615,9 +615,6 @@
   .description h2 {
     font-size: 21px;
   }
-  .steps li:nth-child(2) {
-    max-width: 100%;
-  }
 }
 @media (max-width: 850px) {
   .grid {
@@ -817,18 +814,21 @@
     top: 29px;
     right: -3%;
   }
-  .steps {
-    margin: 23px -6% 0;
+  .longLabel {
+    display: none;
   }
   .steps li {
-    font-size: clamp(10px, 2.4vw, 12px);
-    hyphens: auto;
+    font-size: clamp(11px, 3vw, 12px);
   }
-  .steps li:nth-child(3) {
-    overflow-wrap: anywhere;
+  .steps {
+    margin: 23px -5% 0;
+    grid-template-columns: 1fr 1fr 1.55fr 1fr 1fr;
   }
   .steps li:nth-child(3)::before {
-    z-index: -1;
+    width: calc(82.26% - 20px);
+  }
+  .steps li:nth-child(4)::before {
+    width: calc(127.5% - 20px);
   }
   .dialogBody {
     padding: 18px;
@@ -850,16 +850,6 @@
   }
   .progress {
     padding: 18px 16px;
-  }
-  .steps {
-    grid-template-columns: 1fr 1fr 1.33fr 1fr 1fr;
-    margin-inline: -4%;
-  }
-  .steps li:nth-child(3)::before {
-    width: calc(88% - 20px);
-  }
-  .steps li:nth-child(4)::before {
-    width: calc(117% - 20px);
   }
   .billHeader h2 {
     font-size: 13px;
@@ -900,9 +890,6 @@
   }
   .art {
     display: none;
-  }
-  .steps li {
-    font-size: 9px;
   }
   .invoice {
     padding: 14px;

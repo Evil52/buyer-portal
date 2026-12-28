@@ -2,7 +2,7 @@ import { Check, Download, Eye, FileClock } from 'lucide-react'
 import { money, type Order } from './model'
 import s from './App.module.css'
 
-const steps = ['Принята', 'Подбор товаров', 'Согласование', 'Сборка', 'Отгрузка']
+const steps = ['Принята', 'Подбор', 'Согласование', 'Сборка', 'Отгрузка']
 type Props = { order: Order; onApprove: () => void; onPending: () => void }
 export function Progress({ order: o, onApprove, onPending }: Props) {
   const n = o.processedCount
@@ -66,10 +66,17 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
           </button>
         )}
       </div>
-      <ol className={s.steps}>
+      <ol className={s.steps} aria-label={`Этап ${o.step + 1} из ${steps.length}`}>
         {steps.map((label, i) => {
           const done = i < o.step || (i === o.step && ['approved', 'shipped'].includes(o.scenario))
           const current = i === o.step
+          const stage = done
+            ? 'Завершено'
+            : current
+              ? 'Сейчас'
+              : i === o.step + 1
+                ? 'Далее'
+                : 'Впереди'
           return (
             <li
               key={label}
@@ -77,10 +84,9 @@ export function Progress({ order: o, onApprove, onPending }: Props) {
               className={done ? s.done : current ? s.current : ''}
             >
               <span className={s.node}>{done ? <Check size={14} strokeWidth={3} /> : null}</span>
-              <span className="sr">
-                {done ? 'Завершено. ' : current ? 'Сейчас. ' : 'Впереди. '}
-              </span>
+              <span className="sr">{stage}. </span>
               {label}
+              {i === 1 && <span className={s.longLabel}> товаров</span>}
             </li>
           )
         })}

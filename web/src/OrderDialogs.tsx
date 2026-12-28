@@ -114,7 +114,7 @@ export function ShippingDetails({ order, close }: { order: Order; close: () => v
     groups.push({ title: 'В подборе', items: pending, total: 'Цена уточняется', pending: true })
   return (
     <Dialog wide title="Сроки отгрузки" onClose={close}>
-      <p className={s.hint}>Сроки по всей заявке в рабочих днях после оплаты.</p>
+      <p className={s.hint}>Срок отсчитывается после оплаты счёта.</p>
       <div className={s.scale} aria-hidden="true">
         {groups.map((g) => (
           <div key={g.title} data-pending={g.pending}>

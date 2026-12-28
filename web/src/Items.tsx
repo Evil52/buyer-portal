@@ -124,7 +124,11 @@ export function Items({ order: o, filters, onChange }: Props) {
           <thead>
             <tr>
               <th scope="col">№</th>
-              <th scope="col">Товар поставщика</th>
+              <th scope="col">
+                {filters.status === 'pending' || !o.processedCount
+                  ? 'Позиция из заявки'
+                  : 'Товар поставщика'}
+              </th>
               <th scope="col">Кол-во</th>
               <th scope="col">Цена за ед.</th>
               <th scope="col">Сумма</th>
