@@ -15,6 +15,8 @@ import { Items, initial } from './Items'
 import { CopyButton, Dialog, Payer } from './Dialog'
 import s from './App.module.css'
 
+const portalName = 'Кабинет покупателя'
+
 function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -132,7 +134,7 @@ function App() {
         ? 'Заявка №' + order.number
         : 'Заявка'
   useEffect(() => {
-    document.title = title + ' · Снабли'
+    document.title = title + ' · ' + portalName
   }, [title])
   return (
     <>
@@ -140,7 +142,7 @@ function App() {
         <div className={'wrap ' + s.bar}>
           <a className={s.brand} href="#order">
             <img src="/mark.svg" alt="" />
-            Снабли
+            {portalName}
           </a>
           <nav>
             <a href="#orders" aria-current={!invoices ? 'page' : undefined}>
