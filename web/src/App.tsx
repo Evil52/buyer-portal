@@ -1,3 +1,251 @@
-export default function App() {
-  return null
+import { useEffect, useRef, useState } from 'react'
+import {
+  Building2,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  Info,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { fetchOrder, money, scenarios, type Scenario, type Order } from './model'
+import { Progress, Invoice } from './Summary'
+import { Items, initial } from './Items'
+import { CopyButton, Dialog, Payer } from './Dialog'
+import s from './App.module.css'
+
+function Demo({ value, onChange }: { value: Scenario; onChange: (id: Scenario) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    function outside(e: PointerEvent) {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        ref.current?.querySelector('button')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  return (
+    <div
+      ref={ref}
+      className={s.demo}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
+      <button
+        className={s.toggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        aria-label="Демо-режим"
+      >
+        <SlidersHorizontal size={17} />
+        <span>
+          Демо<span>-режим</span>
+        </span>
+        <ChevronDown size={16} />
+      </button>
+      {open && (
+        <div className={s.options}>
+          <p>Показать этап заявки</p>
+          {(Object.keys(scenarios) as Scenario[]).map((id) => (
+            <button
+              key={id}
+              aria-pressed={value === id}
+              onClick={() => {
+                setOpen(false)
+                onChange(id)
+              }}
+            >
+              {scenarios[id]}
+              {value === id && <Check size={17} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
+
+function App() {
+  const [order, setOrder] = useState<Order | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState(false)
+  const [modal, setModal] = useState<'payer' | 'approve' | null>(null)
+  const [page, setPage] = useState(location.hash)
+  const [filters, setFilters] = useState(initial)
+  const request = useRef<AbortController | null>(null)
+  async function load(id: Scenario, approve = false) {
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+    setError(false)
+    setPending(true)
+    try {
+      const result = await fetchOrder(id, approve, controller.signal)
+      if (!controller.signal.aborted) {
+        setOrder(result)
+        setFilters(initial)
+        setModal(null)
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setError(true)
+        setModal(null)
+      }
+    } finally {
+      if (!controller.signal.aborted) setPending(false)
+    }
+  }
+  useEffect(() => {
+    void load('matching')
+    const navigate = () => {
+      setPage(location.hash)
+      setFilters(initial)
+      setModal(null)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => {
+      request.current?.abort()
+      window.removeEventListener('hashchange', navigate)
+    }
+  }, [])
+  const invoices = page === '#invoices',
+    list = page === '#orders'
+  const title = invoices ? 'Счета' : list ? 'Мои заявки' : 'Заявка №853933'
+  useEffect(() => {
+    document.title = title + ' · Снабли'
+  }, [title])
+  return (
+    <>
+      <header className={s.top}>
+        <div className={'wrap ' + s.bar}>
+          <a className={s.brand} href="#order">
+            <img src="/mark.svg" alt="" />
+            Снабли
+          </a>
+          <nav>
+            <a href="#orders" aria-current={!invoices ? 'page' : undefined}>
+              <ClipboardList />
+              Мои заявки
+            </a>
+            <a href="#invoices" aria-current={invoices ? 'page' : undefined}>
+              <FileText />
+              Счета
+            </a>
+          </nav>
+          {order && (
+            <button className={s.company} onClick={() => setModal('payer')}>
+              <span className={s.companyIcon}>
+                <Building2 size={20} />
+              </span>
+              <span>
+                {order.payer.name}
+                <small>Реквизиты покупателя</small>
+              </span>
+              <ChevronDown size={16} />
+            </button>
+          )}
+        </div>
+      </header>
+      <main className="wrap">
+        {error && (
+          <div className={s.error} role="alert">
+            Не удалось загрузить заявку. Проверьте соединение.
+            <button onClick={() => load(order?.scenario || 'matching')}>Повторить</button>
+          </div>
+        )}
+        {!order && pending && (
+          <div role="status" className={s.loading}>
+            Загружаем заявку…
+          </div>
+        )}
+        {order && (
+          <>
+            <div className={s.headline}>
+              <div>
+                <h1>{title}</h1>
+                {!invoices && !list && (
+                  <CopyButton value={order.number} label="Скопировать номер заявки" />
+                )}
+              </div>
+              <Demo value={order.scenario} onChange={(id) => load(id)} />
+            </div>
+            {list ? (
+              <a className={s.listRow} href="#order">
+                <h2>Заявка №{order.number}</h2>
+                <span>{scenarios[order.scenario]}</span>
+                <strong>{money(order.totalKopecks)}</strong>
+                <ChevronRight size={20} />
+              </a>
+            ) : invoices ? (
+              <div className={s.documents}>
+                <Invoice order={order} />
+                <a href="#order">
+                  Перейти к заявке №{order.number}
+                  <ChevronRight size={16} />
+                </a>
+              </div>
+            ) : (
+              <>
+                <div className={s.grid} aria-busy={pending}>
+                  <Progress
+                    order={order}
+                    onApprove={() => setModal('approve')}
+                    onPending={() => {
+                      setFilters({ status: 'pending', query: '' })
+                      document.getElementById('items')?.scrollIntoView?.({ block: 'start' })
+                    }}
+                  />
+                  <Invoice order={order} />
+                </div>
+                <Items key={order.scenario} order={order} filters={filters} onChange={setFilters} />
+              </>
+            )}
+            <footer className={s.foot}>
+              <Info size={15} />
+              Учебные данные. Счёт не предназначен для оплаты.
+            </footer>
+            {modal === 'payer' && <Payer payer={order.payer} close={() => setModal(null)} />}
+            {modal === 'approve' && (
+              <Dialog title="Согласовать предложение?" onClose={() => setModal(null)}>
+                <p>
+                  В заказ войдут {order.processedCount} позиций на {money(order.totalKopecks)}.
+                  Тройник DN160/110 пока останется в подборе.
+                </p>
+                <p className={s.notice}>
+                  Это демонстрация. Подтверждение не создаст реальный заказ.
+                </p>
+                <div className={s.actions}>
+                  <button className={s.cancel} onClick={() => setModal(null)}>
+                    Назад
+                  </button>
+                  <button
+                    className={s.primary}
+                    disabled={pending}
+                    onClick={() => load('review', true)}
+                  >
+                    Подтвердить
+                  </button>
+                </div>
+              </Dialog>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  )
+}
+export default App
