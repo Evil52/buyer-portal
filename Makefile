@@ -20,10 +20,22 @@ build:
 run: build
 	./bin/buyer-portal
 
-test: backend frontend build
+test: backend frontend build coverage
+
+.PHONY: coverage sonar semgrep
+coverage: build
 	go vet .
 	go test -race -coverprofile=coverage.out ./...
 	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
+
+	@mkdir -p reports
+	go tool cover -html=coverage.out -o reports/go.html
+
+sonar: test
+	bash ci/sonar.sh
+
+semgrep:
+	bash ci/semgrep.sh
 
 e2e: build
 	npm --prefix web run test:e2e

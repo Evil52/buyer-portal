@@ -10,3 +10,6 @@ web/playwright-report
 web/coverage/
 reports/
 .scannerwork/
+**/*_test.go
+web/tests/
+web/src/**/*.test.*
