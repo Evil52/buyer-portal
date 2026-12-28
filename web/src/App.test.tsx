@@ -1,19 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import '@testing-library/jest-dom/vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import data from '../../materials/order.json'
 import App from './App'
-
-// jsdom lacks the native dialog methods. Playwright checks focus and Escape in Chromium.
-if (!HTMLDialogElement.prototype.showModal) {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-  }
-}
 
 afterEach(() => {
   cleanup()

@@ -29,6 +29,7 @@ export function Dialog({
   useLayoutEffect(() => {
     const opener = document.activeElement
     const dialog = ref.current!
+    dialog.closedBy = 'any'
     dialog.showModal()
     return () => {
       dialog.close()
@@ -46,7 +47,6 @@ export function Dialog({
         event.preventDefault()
         onClose()
       }}
-      closedby="any"
     >
       <div className={s.dialogBody}>
         <header>

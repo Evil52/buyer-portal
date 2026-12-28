@@ -30,3 +30,20 @@ func TestAccessUsesRouteWithoutCustomerData(t *testing.T) {
 		t.Error("missing route or HTTP status")
 	}
 }
+
+func TestMethodLabels(t *testing.T) {
+	for method, want := range map[string]string{"GET": "GET", "POST": "POST", "HEAD": "HEAD", "CUSTOM": "other"} {
+		if requestMethod(method) != want {
+			t.Errorf("unexpected label for %s", method)
+		}
+	}
+}
+
+func TestStaticRejectsWrites(t *testing.T) {
+	app, _ := application()
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, httptest.NewRequest("POST", "/mark.svg", nil))
+	if w.Code != 405 || w.Header().Get("Allow") != "GET, HEAD" {
+		t.Fatal(w.Code)
+	}
+}

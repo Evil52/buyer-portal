@@ -1,19 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import '@testing-library/jest-dom/vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import data from '../../materials/order.json'
 import App from './App'
 import { ErrorBoundary } from './ErrorBoundary'
-
-if (!HTMLDialogElement.prototype.showModal) {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-  }
-}
 
 afterEach(() => {
   cleanup()
@@ -167,4 +157,97 @@ it('offers a restart if rendering fails', () => {
     </ErrorBoundary>,
   )
   expect(screen.getByRole('alert')).toHaveTextContent('Обновить страницу')
+})
+
+it('handles clipboard failure and preserves the dialog until explicitly closed', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('permission denied'))
+  await start()
+  await user.click(screen.getByRole('button', { name: /Реквизиты покупателя/ }))
+  await user.click(screen.getByRole('button', { name: 'Скопировать ИНН' }))
+  expect(await screen.findByText('Выделите и скопируйте вручную')).toBeVisible()
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('navigates with plain arrow keys, ignores modifiers and stops at both ends', async () => {
+  const user = userEvent.setup()
+  await start()
+  await user.click(screen.getByRole('button', { name: 'Блок питания' }))
+  const dialog = screen.getByRole('dialog')
+  await user.keyboard('{Shift>}{ArrowLeft}{/Shift}')
+  expect(dialog).toHaveTextContent('Блок питания')
+  await user.keyboard('{ArrowLeft}{ArrowLeft}')
+  expect(dialog).toHaveTextContent('В наличии')
+  await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+  expect(dialog).toHaveTextContent('Запасной кабель')
+})
+
+it('keeps the previous payment state when approval fails', async () => {
+  const user = userEvent.setup()
+  const fetcher = await start({ ...demo, scenario: 'review', step: 2 })
+  const approve = screen.getByRole('button', { name: 'Согласовать 1 позицию' })
+  await user.click(approve)
+  await user.click(screen.getByRole('button', { name: 'Назад' }))
+  await user.click(approve)
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 409 }))
+  await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось подтвердить')
+  expect(screen.getByText('Не оплачен')).toBeVisible()
+})
+
+it('explains an already paid schedule with an undated line', async () => {
+  const user = userEvent.setup()
+  const view = {
+    ...demo,
+    scenario: 'packing',
+    step: 3,
+    paymentStatus: 'paid',
+    shippingGroups: [
+      {
+        shippingEta: '1 рабочий день после оплаты',
+        itemIds: [37],
+        totalKopecks: demo.totalKopecks,
+      },
+      { shippingEta: null, itemIds: [38], totalKopecks: 1200 },
+    ],
+    items: [
+      { ...offer, shippingEta: '1 рабочий день после оплаты' },
+      { ...offer, shippingEta: null, id: 38 },
+      second,
+    ],
+    processedCount: 2,
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(view)),
+  )
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Сроки отгрузки' }))
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toHaveTextContent('с момента оплаты')
+  expect(dialog).toHaveTextContent('1 рабочий день')
+  expect(dialog).toHaveTextContent('Срок уточняется')
+})
+
+it('renders an unpriced list before a quote is issued', async () => {
+  history.replaceState(null, '', '#orders')
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({
+        ...demo,
+        scenario: 'received',
+        step: 0,
+        paymentStatus: 'none',
+        invoice: null,
+        totalKopecks: null,
+      }),
+    ),
+  )
+  render(<App />)
+  expect(await screen.findByText('Цена уточняется')).toBeVisible()
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  await userEvent.setup().click(screen.getByRole('link', { name: /Заявка №B-12/ }))
+  expect(await screen.findByText('Счёт пока не выставлен')).toBeVisible()
 })

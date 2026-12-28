@@ -62,3 +62,28 @@ func TestServerError(t *testing.T) {
 		t.Error("missed listener error")
 	}
 }
+
+func TestRunOptions(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := run(ctx, "127.0.0.1:0", 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(ctx, "127.0.0.1:0", -time.Second); err == nil {
+		t.Error("accepted a negative drain time")
+	}
+	if err := run(ctx, "bad-address", 0); err == nil {
+		t.Error("accepted a malformed address")
+	}
+	if err := probe("bad-address"); err == nil {
+		t.Error("probe ignored malformed address")
+	}
+}
+
+func TestProbeRejectsRedirect(t *testing.T) {
+	server := httptest.NewServer(http.RedirectHandler("/", http.StatusTemporaryRedirect))
+	defer server.Close()
+	if err := probe(server.Listener.Addr().String()); err == nil {
+		t.Error("redirect is not ready")
+	}
+}

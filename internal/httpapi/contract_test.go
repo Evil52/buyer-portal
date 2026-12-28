@@ -73,3 +73,11 @@ func TestConcurrentRequests(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestEncodingFailureDoesNotSendSuccess(t *testing.T) {
+	w := httptest.NewRecorder()
+	respond(w, 200, make(chan int))
+	if w.Code != 500 || !json.Valid(w.Body.Bytes()) {
+		t.Fatal("missing JSON error on encoding failure")
+	}
+}

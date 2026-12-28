@@ -168,3 +168,13 @@ test('keyboard shortcut, scenario menu and search retain focus', async ({ page }
   await page.getByRole('button', { name: 'Очистить поиск' }).click()
   await expect(search).toBeFocused()
 })
+
+test('clicking the backdrop closes payer details without losing the opener', async ({ page }) => {
+  await page.goto('/')
+  const payer = page.getByRole('button', { name: /Реквизиты покупателя/ })
+  await payer.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(payer).toBeFocused()
+})
