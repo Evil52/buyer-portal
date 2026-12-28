@@ -11,7 +11,7 @@ install:
 
 frontend:
 	npm --prefix web run check
-	npm --prefix web test
+	npm --prefix web run coverage
 
 build:
 	npm --prefix web run build
@@ -22,7 +22,8 @@ run: build
 
 test: backend frontend build
 	go vet .
-	go test -race .
+	go test -race -coverprofile=coverage.out ./...
+	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
 
 e2e: build
 	npm --prefix web run test:e2e
@@ -30,5 +31,5 @@ e2e: build
 ci: test e2e
 
 image:
-	docker build -t buyer-portal:check .
+	docker build --build-arg VERSION=$$(git rev-parse --short HEAD) -t buyer-portal:check .
 	bash ci/smoke.sh buyer-portal:check
