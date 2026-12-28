@@ -8,7 +8,7 @@ import {
   Truck,
   X,
 } from 'lucide-react'
-import { Dialog } from './Dialog'
+import { ItemDetails, ShippingDetails } from './OrderDialogs'
 import { money, type Item, type Order } from './model'
 import s from './Items.module.css'
 
@@ -48,54 +48,6 @@ function Shipping({ item, shipped }: { item: Item; shipped: boolean }) {
   )
 }
 
-function ItemDetails({
-  item: p,
-  shipped,
-  close,
-}: {
-  item: Item
-  shipped: boolean
-  close: () => void
-}) {
-  return (
-    <Dialog title={'Позиция №' + p.id} onClose={close}>
-      <div className={s.product}>
-        {photo(p)}
-        <h3>{p.supplierName || p.clientName}</h3>
-      </div>
-      <dl>
-        {p.supplierSku && (
-          <>
-            <dt>Артикул</dt>
-            <dd>{p.supplierSku}</dd>
-          </>
-        )}
-        <dt>В заявке</dt>
-        <dd>{p.clientName}</dd>
-        <dt>Количество</dt>
-        <dd>
-          {p.quantity} {p.unit}
-        </dd>
-        {p.status === 'matched' && (
-          <>
-            <dt>Цена за единицу</dt>
-            <dd>{money(p.unitPriceKopecks)}</dd>
-            <dt>Сумма</dt>
-            <dd>{money(p.lineTotalKopecks)}</dd>
-            <dt>Отгрузка</dt>
-            <dd>{shipped ? 'Отгружено' : p.shippingEta?.replace('-', '–') || 'Уточняем'}</dd>
-          </>
-        )}
-      </dl>
-      {p.status === 'pending' && (
-        <p>
-          Поставщик пока не подтвердил товар, цену и срок отгрузки. Позиция не включена в сумму.
-        </p>
-      )}
-    </Dialog>
-  )
-}
-
 function matches(item: Item, filters: Filters) {
   if (filters.status !== 'all' && item.status !== filters.status) return false
   const normalize = (text: string) => text.toLowerCase().replaceAll('ё', 'е')
@@ -107,7 +59,7 @@ function matches(item: Item, filters: Filters) {
 }
 
 export function Items({ order: o, filters, onChange }: Props) {
-  const [selected, select] = useState<Item | null>(null)
+  const [selected, select] = useState<number | 'shipping' | null>(null)
   const rows = o.items.filter((item) => matches(item, filters))
   const options: [Filter, string, number][] = [
     ['all', 'Все', o.totalCount],
@@ -130,20 +82,38 @@ export function Items({ order: o, filters, onChange }: Props) {
             </button>
           ))}
         </div>
-        <div className={s.search}>
-          <Search size={18} />
-          <input
-            type="search"
-            aria-label="Поиск по названию или артикулу"
-            placeholder="Поиск по товарам"
-            value={filters.query}
-            onChange={(e) => onChange({ ...filters, query: e.target.value })}
-          />
-          {filters.query && (
-            <button aria-label="Очистить поиск" onClick={() => onChange({ ...filters, query: '' })}>
-              <X size={17} />
+        <div className={s.tools}>
+          {o.shippingGroups && (
+            <button
+              className={s.schedule}
+              onClick={() => select('shipping')}
+              aria-haspopup="dialog"
+              aria-label="Сроки отгрузки"
+            >
+              <Truck size={18} />
+              <span>
+                Сроки<span> отгрузки</span>
+              </span>
             </button>
           )}
+          <div className={s.search}>
+            <Search size={18} />
+            <input
+              type="search"
+              aria-label="Поиск по названию или артикулу"
+              placeholder="Поиск по товарам"
+              value={filters.query}
+              onChange={(e) => onChange({ ...filters, query: e.target.value })}
+            />
+            {filters.query && (
+              <button
+                aria-label="Очистить поиск"
+                onClick={() => onChange({ ...filters, query: '' })}
+              >
+                <X size={17} />
+              </button>
+            )}
+          </div>
         </div>
       </header>
       <div className="sr" role="status">
@@ -165,18 +135,19 @@ export function Items({ order: o, filters, onChange }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((p) => (
-              <tr key={p.id} onClick={() => select(p)}>
+            {rows.map((p, index) => (
+              <tr key={p.id} onClick={() => select(index)}>
                 <td>{p.id}</td>
                 <td>
                   <div className={s.product}>
                     {photo(p)}
                     <div>
                       <button
+                        aria-haspopup="dialog"
                         className={s.name}
                         onClick={(e) => {
                           e.stopPropagation()
-                          select(p)
+                          select(index)
                         }}
                       >
                         {p.supplierName || p.clientName}
@@ -231,7 +202,16 @@ export function Items({ order: o, filters, onChange }: Props) {
           <strong>{money(o.totalKopecks)}</strong>
         </footer>
       )}
-      {selected && <ItemDetails item={selected} shipped={shipped} close={() => select(null)} />}
+      {selected === 'shipping' && <ShippingDetails order={o} close={() => select(null)} />}
+      {typeof selected === 'number' && (
+        <ItemDetails
+          rows={rows}
+          index={selected}
+          select={select}
+          shipped={shipped}
+          close={() => select(null)}
+        />
+      )}
     </section>
   )
 }

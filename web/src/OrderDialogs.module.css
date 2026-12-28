@@ -1,0 +1,280 @@
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.comparison section {
+  padding: 16px;
+  background: #f6f7fb;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+.comparison section + section {
+  background: #f2efff;
+}
+.comparison section h3 {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-bottom: 9px;
+}
+.comparison section + section h3 {
+  color: var(--accent);
+}
+.comparison section:has(.pending) {
+  background: #fff8e9;
+}
+.comparison section:has(.pending) h3 {
+  color: #925200;
+}
+.comparison small,
+.numbers small,
+.label small {
+  display: block;
+  color: var(--muted);
+  font-weight: 430;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.comparison small {
+  margin-top: 8px;
+}
+.pending,
+.lead,
+.pager,
+.pager button,
+.total {
+  display: flex;
+  align-items: center;
+}
+.pending,
+.lead {
+  gap: 8px;
+}
+.pending {
+  color: #8e550a;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin: 22px 0 16px;
+  font-size: 16px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.numbers small {
+  margin-bottom: 4px;
+}
+.numbers > div:last-child {
+  text-align: right;
+}
+.lead {
+  font-size: 14px;
+  color: #424a62;
+}
+.lead svg {
+  color: var(--purple);
+}
+.unquoted {
+  margin-top: 18px;
+}
+.pager,
+.total {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 18px;
+  color: var(--muted);
+}
+.pager button {
+  padding: 9px 13px;
+  gap: 5px;
+  border: 1px solid #dfe1e9;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 540;
+}
+.pager button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.pager button:enabled:hover {
+  background: #f4f1ff;
+  color: var(--accent);
+}
+.hint {
+  margin-top: -10px;
+}
+.scale {
+  display: flex;
+  gap: 3px;
+  margin: 18px 0 12px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.scale > div {
+  display: contents;
+}
+.scale > div,
+.groups details {
+  --marker: #7653ed;
+}
+.scale > div:nth-child(2n),
+.groups details:nth-child(2n) {
+  --marker: #14a393;
+}
+.scale > div[data-pending='true'],
+.groups details[data-pending='true'] {
+  --marker: #eba535;
+}
+.scale span {
+  background: var(--marker);
+  height: 7px;
+  flex: 1;
+}
+.groups details + details {
+  border-top: 1px solid var(--line);
+}
+.groups summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  padding: 16px 3px;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 580;
+}
+.groups summary::-webkit-details-marker {
+  display: none;
+}
+.groups summary:focus-visible {
+  outline: 2px solid #8261ed;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.groups summary:hover .label {
+  color: var(--accent);
+}
+.groups summary::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--marker);
+  border-radius: 50%;
+}
+.label small {
+  margin-top: 2px;
+}
+.groups summary svg {
+  color: var(--muted);
+}
+.groups details[open] svg {
+  transform: rotate(180deg);
+}
+.amount {
+  text-align: right;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.groups details[data-pending='true'] .amount {
+  font-weight: 490;
+  font-size: 14px;
+  color: #865308;
+}
+.groups ul {
+  margin: 0 0 15px;
+  background: var(--soft);
+  padding: 2px 15px;
+  border-radius: 12px;
+  list-style: none;
+}
+.groups li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.groups li + li {
+  border-top: 1px solid var(--line);
+}
+.groups li span:last-child {
+  font-weight: 570;
+}
+.total {
+  margin-top: 0;
+  font-size: 15px;
+}
+.total strong {
+  font-size: 21px;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+@media (max-width: 555px) {
+  .comparison {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .comparison section {
+    font-size: 14px;
+    padding: 12px 14px;
+  }
+  .comparison section h3 {
+    margin-bottom: 5px;
+  }
+  .comparison small,
+  .numbers small,
+  .label small {
+    font-size: 12px;
+  }
+  .numbers {
+    font-size: 14px;
+    gap: 5px;
+    margin: 17px 0 13px;
+  }
+  .numbers div {
+    white-space: nowrap;
+  }
+  .lead,
+  .pager,
+  .hint {
+    font-size: 13px;
+  }
+  .pager button {
+    padding: 9px;
+  }
+  .groups summary {
+    padding-inline: 0;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .groups summary::before {
+    width: 8px;
+    height: 8px;
+  }
+  .groups details[data-pending='true'] .amount {
+    font-size: 12px;
+    max-width: 84px;
+  }
+  .amount {
+    font-size: 14px;
+  }
+  .groups ul {
+    padding-inline: 12px;
+  }
+  .total {
+    font-size: 14px;
+  }
+  .total strong {
+    font-size: 19px;
+  }
+}

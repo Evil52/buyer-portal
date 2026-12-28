@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type KeyboardEventHandler,
+} from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import type { Order } from './model'
 import s from './App.module.css'
@@ -7,13 +14,17 @@ export function Dialog({
   title,
   children,
   onClose,
+  wide,
+  onKeyDown,
 }: {
   title: string
   children: ReactNode
   onClose: () => void
+  wide?: boolean
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     return () => dialog.close()
@@ -23,6 +34,8 @@ export function Dialog({
       aria-labelledby="modal-heading"
       ref={ref}
       className={s.dialog}
+      data-wide={wide}
+      onKeyDown={onKeyDown}
       onCancel={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()

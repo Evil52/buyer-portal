@@ -21,7 +21,14 @@ export const scenarios = {
 } as const
 export type Scenario = keyof typeof scenarios
 
+export type ShippingGroup = {
+  shippingEta: string | null
+  itemIds: number[]
+  totalKopecks: number
+}
+
 export type Order = {
+  shippingGroups?: ShippingGroup[]
   number: string
   paymentStatus: 'none' | 'unpaid' | 'paid'
   scenario: Scenario
@@ -56,4 +63,10 @@ export async function fetchOrder(
   })
   if (!res.ok) throw new Error('HTTP ' + res.status)
   return res.json()
+}
+
+const countForms = new Intl.PluralRules('ru')
+export function positions(n: number) {
+  const form = countForms.select(n)
+  return n + ' ' + (form === 'one' ? 'позиция' : form === 'few' ? 'позиции' : 'позиций')
 }
