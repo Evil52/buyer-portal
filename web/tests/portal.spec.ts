@@ -71,12 +71,17 @@ test('payer details, six scenarios and approval without payment', async ({ page 
   await expect(page.getByText('Не оплачен')).toBeVisible()
 })
 
-for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+for (const width of [320, 390, 600, 768, 1024, 1025, 1440, 1920]) {
   test('readable at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     await expect(page.getByText('Ожидает подбора', { exact: true }).first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
+    const shipping = page.getByRole('button', { name: 'Сроки отгрузки' })
+    if (width >= 390) expect(await shipping.innerText()).toBe('Сроки отгрузки')
+    const button = (await shipping.boundingBox())!
+    const search = (await page.getByRole('searchbox').boundingBox())!
+    expect(button.x + button.width <= search.x || button.y + button.height <= search.y).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     )
