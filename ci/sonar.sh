@@ -48,10 +48,13 @@ SONAR_TOKEN=$(api -X POST "$base/api/user_tokens/generate" --data "name=$run" | 
 export SONAR_TOKEN
 trap cleanup EXIT
 revision=$(git rev-parse --short HEAD)
+scan_status=0
 docker run --rm --platform linux/amd64 --network "container:$instance" \
   -e SONAR_HOST_URL=http://127.0.0.1:9000 -e SONAR_TOKEN \
   -v "$PWD:/usr/src:ro" "$scanner" -Dsonar.working.directory=/tmp/analysis \
-  -Dsonar.projectVersion="$revision"
+  -Dsonar.projectVersion="$revision" || scan_status=$?
+# Keep the reports when the scanner reports a failed quality gate.
+if ((scan_status != 0 && scan_status != 3)); then exit "$scan_status"; fi
 
 api "$base/api/measures/component?component=buyer-portal&metricKeys=coverage,lines_to_cover,uncovered_lines,bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines_density,alert_status" > reports/sonar.json
 api "$base/api/measures/component_tree?component=buyer-portal&qualifiers=FIL&metricKeys=coverage,lines_to_cover&ps=500" > reports/sonar-files.json
@@ -61,4 +64,6 @@ jq -r '.component.measures[]|[.metric,.value]|@tsv' reports/sonar.json
 jq -e '[.components[]|select(.measures[]|.metric=="coverage" and (.value|tonumber)>0)|.path] |
   any(endswith(".go")) and any(endswith(".tsx"))' reports/sonar-files.json >/dev/null
 jq -e '.component.measures | map({key:.metric,value:.value}) | from_entries |
-  .alert_status == "OK" and (.coverage|tonumber) >= 80 and .bugs == "0" and .vulnerabilities == "0"' reports/sonar.json >/dev/null
+  .alert_status == "OK" and (.coverage|tonumber) >= 90 and
+  .bugs == "0" and .vulnerabilities == "0" and .code_smells == "0" and .security_hotspots == "0"' reports/sonar.json >/dev/null
+exit "$scan_status"

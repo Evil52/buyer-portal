@@ -3,7 +3,7 @@ backend:
 	@test -z "$$(gofmt -l internal materials *.go)" || { gofmt -l internal materials *.go; exit 1; }
 	go vet ./internal/... ./materials
 	go test -race -coverprofile=coverage.out ./internal/...
-	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
+	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=90)} END{exit !ok}'
 
 .PHONY: install frontend build run test e2e ci image
 install:
@@ -26,7 +26,7 @@ test: backend frontend coverage
 coverage: build
 	go vet .
 	go test -race -coverprofile=coverage.out ./...
-	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=80)} END{exit !ok}'
+	@go tool cover -func=coverage.out | awk '/^total:/{print; ok=($$3+0>=90)} END{exit !ok}'
 	@mkdir -p reports
 	go tool cover -html=coverage.out -o reports/go.html
 

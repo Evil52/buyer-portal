@@ -10,7 +10,7 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.*'],
       reporter: ['text', 'lcov', 'html', 'json-summary'],
-      thresholds: { lines: 80, statements: 80, functions: 80, branches: 75 },
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 90 },
     },
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
