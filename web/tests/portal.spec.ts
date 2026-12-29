@@ -19,6 +19,21 @@ const test = base.extend<{ browserErrors: void }>({
   ],
 })
 
+test('serves the quoted total and keeps the pending line unpriced', async ({ request }) => {
+  const response = await request.get('/api/orders/current')
+  expect(response.ok()).toBe(true)
+  if (process.env.PLAYWRIGHT_DEMO === '1') {
+    expect(response.url()).toBe('https://eviltest.ru/api/orders/current')
+    expect(response.headers()['x-portal-slot']).toMatch(/^(blue|green)$/)
+  }
+  const order = await response.json()
+  expect(order).toMatchObject({ number: '853933', processedCount: 9, totalKopecks: 13178600 })
+  expect(order.items).toHaveLength(10)
+  expect(order.items.filter((item: { status: string }) => item.status === 'pending')).toEqual([
+    expect.objectContaining({ lineTotalKopecks: null }),
+  ])
+})
+
 test('keeps the portal name in the header and tab across sections', async ({ page }) => {
   const response = await page.goto('/')
   const name = 'Кабинет покупателя'
