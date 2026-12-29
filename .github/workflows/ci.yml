@@ -97,6 +97,8 @@ jobs:
       - run: bash ci/tools.sh hadolint trivy
       - run: hadolint Dockerfile
       - run: make image
+      - name: Exercise blue-green switch and automatic rollback
+        run: bash ci/blue-green.sh "$(git rev-parse --short HEAD)"
       - run: trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 buyer-portal:check
 
   sonar:

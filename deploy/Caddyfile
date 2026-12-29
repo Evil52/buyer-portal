@@ -1,0 +1,8 @@
+{
+	servers {
+		protocols h1 h2
+	}
+}
+{$SITE_ADDRESS} {
+	reverse_proxy edge:8080
+}

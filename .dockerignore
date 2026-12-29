@@ -12,6 +12,7 @@ web/playwright-report
 web/coverage/
 reports/
 .scannerwork/
+deploy/
 **/*_test.go
 web/tests/
 web/src/**/*.test.*
